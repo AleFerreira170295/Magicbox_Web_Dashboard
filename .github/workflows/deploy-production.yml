@@ -19,11 +19,14 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      # Las pruebas asumen la hora de Uruguay (fechas de partidas sin zona horaria).
+      TZ: America/Montevideo
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
       - run: npm ci
       - run: npx tsc --noEmit -p .
