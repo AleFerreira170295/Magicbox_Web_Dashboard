@@ -25,7 +25,7 @@ import { useAuth } from "@/features/auth/auth-context";
 import { useBasicHealth, useReadinessHealth } from "@/features/health/api";
 import { useLanguage, type AppLanguage } from "@/features/i18n/i18n-context";
 import { activateOtaRelease, createOtaRelease, useOtaRelease, useOtaReleases } from "@/features/settings/api";
-import type { OtaReleaseRecord } from "@/features/settings/types";
+import type { OtaHardware, OtaReleaseRecord } from "@/features/settings/types";
 import { appConfig } from "@/lib/api/config";
 import { formatDateTime, getErrorMessage } from "@/lib/utils";
 
@@ -110,8 +110,29 @@ function SummaryCard({
 
 type FeedbackState = { type: "success" | "error"; message: string } | null;
 
+const hardwareMessages = {
+  es: { label: "Placa", choose: "Elegí la placa", hint: "La release solo se ofrece a cajas de esta placa. Una V2 nunca recibe firmware V3 ni al revés.", policyFor: "Placa consultada", mismatchV2: "El BIN no tiene el marcador de placa V2: no es firmware V2. No se subió nada.", mismatchV3: "El BIN tiene el marcador de placa V2: no es firmware V3. No se subió nada.", required: "Elegí la placa (V2 o V3) antes de publicar.", blocked: "La API no ofrece release sin placa." },
+  en: { label: "Board", choose: "Choose the board", hint: "The release is only offered to boxes of this board. A V2 never receives V3 firmware or vice versa.", policyFor: "Board queried", mismatchV2: "The BIN lacks the V2 board marker: it is not V2 firmware. Nothing was uploaded.", mismatchV3: "The BIN contains the V2 board marker: it is not V3 firmware. Nothing was uploaded.", required: "Choose the board (V2 or V3) before publishing.", blocked: "The API offers no release without a board." },
+  pt: { label: "Placa", choose: "Escolha a placa", hint: "A release só é oferecida a caixas desta placa. Uma V2 nunca recebe firmware V3 nem o contrário.", policyFor: "Placa consultada", mismatchV2: "O BIN não tem o marcador da placa V2: não é firmware V2. Nada foi enviado.", mismatchV3: "O BIN tem o marcador da placa V2: não é firmware V3. Nada foi enviado.", required: "Escolha a placa (V2 ou V3) antes de publicar.", blocked: "A API não oferece release sem placa." },
+} as const;
+
+const V2_BOARD_MARKER = "MAGICBOX_HW_V2_PWM32";
+
+export async function assertFirmwareMatchesHardware(file: Blob, hardware: OtaHardware, messages: { mismatchV2: string; mismatchV3: string }) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let text = "";
+  const chunk = 0x8000;
+  for (let index = 0; index < bytes.length; index += chunk) {
+    text += String.fromCharCode(...bytes.subarray(index, index + chunk));
+  }
+  const hasV2Marker = text.includes(V2_BOARD_MARKER);
+  if (hardware === "V2" && !hasV2Marker) throw new Error(messages.mismatchV2);
+  if (hardware === "V3" && hasV2Marker) throw new Error(messages.mismatchV3);
+}
+
 type OtaFormState = {
   version: string;
+  hardware: OtaHardware | "";
   channel: string;
   minimumSupportedVersion: string;
   minAppVersion: string;
@@ -123,6 +144,7 @@ type OtaFormState = {
 
 const INITIAL_FORM: OtaFormState = {
   version: "",
+  hardware: "",
   channel: "stable",
   minimumSupportedVersion: "",
   minAppVersion: "",
@@ -152,6 +174,8 @@ function sourceLabel(release: OtaReleaseRecord) {
 export function SystemSettingsCenter() {
   const { language } = useLanguage();
   const t = settingsMessages[language];
+  const hw = hardwareMessages[language as keyof typeof hardwareMessages] ?? hardwareMessages.es;
+  const [policyHardware, setPolicyHardware] = useState<OtaHardware>("V3");
   const { user, tokens } = useAuth();
   const queryClient = useQueryClient();
 
@@ -160,7 +184,7 @@ export function SystemSettingsCenter() {
 
   const healthQuery = useBasicHealth();
   const readinessQuery = useReadinessHealth();
-  const otaQuery = useOtaRelease(tokens?.accessToken);
+  const otaQuery = useOtaRelease(tokens?.accessToken, policyHardware);
   const otaReleasesQuery = useOtaReleases(tokens?.accessToken);
   const featuresQuery = useAccessFeatures(tokens?.accessToken);
   const actionsQuery = useAccessActions(tokens?.accessToken);
@@ -169,9 +193,12 @@ export function SystemSettingsCenter() {
     mutationFn: async () => {
       if (!tokens?.accessToken) throw new Error(t.errors.invalidSession);
       if (!form.file) throw new Error(t.errors.selectBin);
+      if (!form.hardware) throw new Error(hw.required);
+      await assertFirmwareMatchesHardware(form.file, form.hardware, hw);
       return createOtaRelease(tokens.accessToken, {
         file: form.file,
         version: form.version,
+        hardware: form.hardware,
         channel: form.channel,
         minimumSupportedVersion: form.minimumSupportedVersion || undefined,
         minAppVersion: form.minAppVersion || undefined,
@@ -425,6 +452,14 @@ export function SystemSettingsCenter() {
           </CardHeader>
           <CardContent className="grid gap-3">
             <div className="rounded-2xl bg-white/80 p-4">
+              <Label htmlFor="ota-policy-hardware">{hw.policyFor}</Label>
+              <select id="ota-policy-hardware" className="mt-2 h-9 w-full rounded-md border bg-background px-3 text-sm" value={policyHardware} onChange={(event) => setPolicyHardware(event.target.value as OtaHardware)}>
+                <option value="V3">MagicBox V3</option>
+                <option value="V2">MagicBox V2</option>
+              </select>
+              {otaQuery.data?.blockedReason ? <p className="mt-2 text-xs text-muted-foreground">{hw.blocked}</p> : null}
+            </div>
+            <div className="rounded-2xl bg-white/80 p-4">
               <p className="text-sm font-medium text-foreground">{t.policy.channel}</p>
               <p className="mt-1 text-sm text-muted-foreground">{otaQuery.data?.channel || "-"}</p>
             </div>
@@ -461,6 +496,15 @@ export function SystemSettingsCenter() {
                 <div className="space-y-2">
                   <Label htmlFor="ota-version">{t.publish.version}</Label>
                   <Input id="ota-version" value={form.version} onChange={(event) => updateForm("version", event.target.value)} placeholder="V0.16" />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="ota-hardware">{hw.label}</Label>
+                  <select id="ota-hardware" className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={form.hardware} onChange={(event) => updateForm("hardware", event.target.value as OtaHardware | "")}>
+                    <option value="">{hw.choose}</option>
+                    <option value="V3">MagicBox V3</option>
+                    <option value="V2">MagicBox V2</option>
+                  </select>
+                  <p className="text-xs text-muted-foreground">{hw.hint}</p>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="ota-channel">{t.publish.channel}</Label>
@@ -523,7 +567,7 @@ export function SystemSettingsCenter() {
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
-                <Button type="submit" disabled={isSaving || !form.version.trim() || !form.file}>
+                <Button type="submit" disabled={isSaving || !form.version.trim() || !form.file || !form.hardware}>
                   <Upload className="size-4" />
                   {uploadMutation.isPending ? t.publish.publishing : t.publish.upload}
                 </Button>
@@ -574,6 +618,7 @@ export function SystemSettingsCenter() {
                           <p className="text-base font-semibold text-foreground">{release.latestVersion || t.history.noVersion}</p>
                           <Badge variant={release.isActive ? "success" : "outline"}>{release.isActive ? t.history.active : t.history.historical}</Badge>
                           <Badge variant="secondary">{release.channel || "stable"}</Badge>
+                          <Badge variant="outline">{release.hardware || "?"}</Badge>
                           <Badge variant="outline">{sourceLabel(release)}</Badge>
                           {release.mandatory ? <Badge variant="warning">mandatory</Badge> : null}
                         </div>

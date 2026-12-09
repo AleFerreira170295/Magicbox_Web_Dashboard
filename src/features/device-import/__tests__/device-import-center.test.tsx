@@ -310,6 +310,11 @@ describe("DeviceImportCenter cable actions", () => {
     expect((await screen.findAllByText("Partida #7")).length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole("checkbox", { name: /Confirmo que es una MagicBox V3/i }));
+    expect(screen.getByRole("button", { name: "Actualizar a V2.3.23" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: /Subir 1 partidas/ }));
+    expect(await screen.findByRole("dialog", { name: "Subida completada" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Actualizar a V2.3.23" })).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: "Actualizar a V2.3.23" }));
 
     await waitFor(() => expect(mocks.flashMagicBoxFirmware).toHaveBeenCalledTimes(1));
@@ -327,7 +332,12 @@ describe("DeviceImportCenter cable actions", () => {
     expect((await screen.findAllByText("Partida #8")).length).toBeGreaterThan(0);
     expect(screen.queryAllByText("Partida #7")).toHaveLength(0);
 
+    mocks.uploadGamesBatch.mockResolvedValueOnce([{ ...uploadedGame, id: "cloud-game-8", gameId: 8 }]);
+    fireEvent.click(screen.getByRole("button", { name: /Subir 1 partidas/ }));
+    expect(await screen.findByRole("dialog", { name: "Subida completada" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar" }));
     fireEvent.click(screen.getByRole("checkbox", { name: /Confirmo que es una MagicBox V2/i }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Actualizar a V2.3.23" })).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: "Actualizar a V2.3.23" }));
     await waitFor(() => expect(mocks.flashMagicBoxFirmware).toHaveBeenCalledTimes(2));
     expect(mocks.disconnect).toHaveBeenCalledTimes(2);
@@ -338,6 +348,7 @@ describe("DeviceImportCenter cable actions", () => {
     render(<DeviceImportCenter />);
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "v2" } });
     fireEvent.click(screen.getByRole("checkbox", { name: /Confirmo que es una MagicBox V2/i }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /La caja no permite leer sus partidas/i }));
     fireEvent.click(screen.getByRole("button", { name: "Actualizar a V2.3.23" }));
     expect(await screen.findByRole("dialog", { name: "Firmware cargado correctamente" })).toHaveTextContent("MagicBox V2");
     expect(screen.getByRole("combobox")).toHaveValue("v2");
@@ -358,6 +369,7 @@ describe("DeviceImportCenter cable actions", () => {
     });
     render(<DeviceImportCenter />);
     fireEvent.click(screen.getByRole("checkbox", { name: /Confirmo que es una MagicBox V3/i }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /La caja no permite leer sus partidas/i }));
     fireEvent.click(screen.getByRole("button", { name: "Actualizar a V2.3.23" }));
     await waitFor(() => expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "99"));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -377,6 +389,7 @@ describe("DeviceImportCenter cable actions", () => {
     render(<DeviceImportCenter />);
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "v2" } });
     fireEvent.click(screen.getByRole("checkbox", { name: /Confirmo que es una MagicBox V2/i }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /La caja no permite leer sus partidas/i }));
     fireEvent.click(screen.getByRole("button", { name: "Actualizar a V2.3.23" }));
 
     const recoveryButton = await screen.findByRole("button", { name: "Borrar todo y recuperar con V2.3.24" });
@@ -431,6 +444,7 @@ describe("DeviceImportCenter cable actions", () => {
     fireEvent.click(screen.getByRole("button", { name: "Conectar" }));
     await screen.findByText("MagicBox Aula Norte");
     fireEvent.click(screen.getByRole("checkbox", { name: /Confirmo que es una MagicBox V3/i }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /La caja no permite leer sus partidas/i }));
     fireEvent.click(screen.getByRole("button", { name: "Actualizar a V2.3.23" }));
 
     expect(await screen.findByRole("dialog", { name: "No se pudo actualizar el firmware" })).toBeInTheDocument();
@@ -445,6 +459,75 @@ describe("DeviceImportCenter cable actions", () => {
 
     expect(screen.queryByText("Progreso tardío de A")).not.toBeInTheDocument();
     expect(screen.queryByRole("dialog", { name: "No se pudo actualizar el firmware" })).not.toBeInTheDocument();
+  });
+
+  it("blocks the firmware update until every game on the box is confirmed by the server, then verifies after flashing", async () => {
+    mocks.flashMagicBoxFirmware.mockResolvedValueOnce({ requiresReconnect: false });
+    render(<DeviceImportCenter />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Conectar" }));
+    await screen.findByText("MagicBox Aula Norte");
+    fireEvent.click(screen.getByRole("checkbox", { name: /Confirmo que es una MagicBox V3/i }));
+    expect(screen.getByRole("button", { name: "Actualizar a V2.3.23" })).toBeDisabled();
+    expect(screen.getByTestId("firmware-gate")).toHaveTextContent("Leer partidas");
+
+    fireEvent.click(screen.getByRole("button", { name: "Leer partidas" }));
+    await screen.findByRole("button", { name: /Subir 1 partidas/ });
+    expect(screen.getByTestId("firmware-gate")).toHaveTextContent("Faltan subir 1 partida");
+    expect(screen.getByRole("button", { name: "Actualizar a V2.3.23" })).toBeDisabled();
+    expect(screen.queryByRole("checkbox", { name: /La caja no permite leer sus partidas/i })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Subir 1 partidas/ }));
+    await screen.findByRole("dialog", { name: "Subida completada" });
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar" }));
+    expect(screen.getByTestId("firmware-gate")).toHaveTextContent("confirmadas por el servidor");
+    fireEvent.click(screen.getByRole("button", { name: "Actualizar a V2.3.23" }));
+    await screen.findByRole("dialog", { name: "Firmware cargado correctamente" });
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar" }));
+    expect(screen.getByText(/Firmware grabado, falta verificar/)).toBeInTheDocument();
+
+    mocks.getDeviceInfo.mockResolvedValueOnce({ deviceId: "AABBCCDDEEFF", firmwareVersion: "V2.3.24", hardware: "MagicBox V3" });
+    fireEvent.click(screen.getByRole("button", { name: "Conectar" }));
+    await screen.findByText("MagicBox Aula Norte");
+    fireEvent.click(screen.getByRole("button", { name: "Leer partidas" }));
+    expect((await screen.findAllByText("Verificada")).length).toBeGreaterThan(0);
+    expect(screen.getByText("V2.3.22 → V2.3.24")).toBeInTheDocument();
+  });
+
+  it("flags missing games when the box no longer has them after flashing", async () => {
+    mocks.flashMagicBoxFirmware.mockResolvedValueOnce({ requiresReconnect: false });
+    render(<DeviceImportCenter />);
+    fireEvent.click(screen.getByRole("button", { name: "Conectar" }));
+    await screen.findByText("MagicBox Aula Norte");
+    fireEvent.click(screen.getByRole("button", { name: "Leer partidas" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Subir 1 partidas/ }));
+    await screen.findByRole("dialog", { name: "Subida completada" });
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Confirmo que es una MagicBox V3/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Actualizar a V2.3.23" }));
+    await screen.findByRole("dialog", { name: "Firmware cargado correctamente" });
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar" }));
+
+    mocks.listGames.mockResolvedValueOnce([]);
+    fireEvent.click(screen.getByRole("button", { name: "Conectar" }));
+    await screen.findByText("MagicBox Aula Norte");
+    fireEvent.click(screen.getByRole("button", { name: "Leer partidas" }));
+    expect(await screen.findByText(/no aparecen las partidas 7/)).toBeInTheDocument();
+  });
+
+  it("saves a local JSON copy of the games read from the box", async () => {
+    const createObjectURL = vi.fn(() => "blob:backup");
+    const revokeObjectURL = vi.fn();
+    Object.assign(URL, { createObjectURL, revokeObjectURL });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+    render(<DeviceImportCenter />);
+    fireEvent.click(screen.getByRole("button", { name: "Conectar" }));
+    await screen.findByText("MagicBox Aula Norte");
+    fireEvent.click(screen.getByRole("button", { name: "Leer partidas" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Guardar copia en esta computadora" }));
+    expect(createObjectURL).toHaveBeenCalledOnce();
+    expect(click).toHaveBeenCalledOnce();
+    expect(screen.getByText(/copia local guardada/)).toBeInTheDocument();
   });
 
   it("clears the active session on physical disconnect and ignores its late read", async () => {
