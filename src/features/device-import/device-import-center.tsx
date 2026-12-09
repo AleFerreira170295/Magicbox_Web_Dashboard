@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, BarChart3, Cable, CheckCircle2, ChevronLeft, ChevronRight, Cpu, Download, List, LoaderCircle, Power, Trash2, UploadCloud, Users } from "lucide-react";
+import { AlertTriangle, BarChart3, Cable, CheckCircle2, ChevronLeft, ChevronRight, ClipboardCheck, Cpu, Download, HardDriveDownload, List, LoaderCircle, Power, Trash2, UploadCloud, Users } from "lucide-react";
 import { SectionHeader } from "@/components/section-header";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -31,6 +31,7 @@ import { useAllStudents } from "@/features/students/api";
 import { ApiError } from "@/lib/api/fetcher";
 import { enqueueUpload, loadUploadQueue, removeUploadRecord, updateUploadRecord, type UploadQueueRecord } from "@/features/device-import/upload-queue";
 import { getErrorMessage } from "@/lib/utils";
+import { clearVisitLog, firmwareGate, loadVisitLog, recordDeleted, recordFlashed, recordLocalBackup, recordRead, recordUploadConfirmed, visitLogToCsv, visitStageLabel, type VisitBoxRecord } from "@/features/device-import/visit-log";
 
 type Phase = "idle" | "connected" | "reading" | "ready" | "uploading";
 type GameView = "players" | "analytics";
@@ -66,6 +67,19 @@ function downloadFlashBackup(data: Uint8Array, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1_000);
 }
 
+function downloadTextFile(content: string, filename: string, type: string) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1_000);
+}
+
+function fileStamp(date = new Date()) {
+  return date.toISOString().replace(/[:]/g, "-").replace(/\..+$/, "");
+}
+
 export function DeviceImportCenter() {
   const { tokens, user } = useAuth();
   const queryClient = useQueryClient();
@@ -74,7 +88,6 @@ export function DeviceImportCenter() {
   const profiles = useProfilesOverview(tokens?.accessToken);
   const devicesQuery = useDevices(institutionScopedAccessToken);
   const institutionsQuery = useInstitutions(institutionScopedAccessToken);
-  const otaRelease = useOtaRelease(institutionScopedAccessToken);
   const clientRef = useRef<MagicBoxSerialClient | null>(null);
   const sessionGenerationRef = useRef(0);
   const mountedRef = useRef(true);
@@ -99,7 +112,20 @@ export function DeviceImportCenter() {
   const [recoveryRequired, setRecoveryRequired] = useState(false);
   const [selectedCableTarget, setSelectedCableTarget] = useState<CableHardwareTarget>("v3");
   const [confirmedCableTarget, setConfirmedCableTarget] = useState(false);
+  const [visitLog, setVisitLog] = useState<VisitBoxRecord[]>([]);
+  const [sessionReadDone, setSessionReadDone] = useState(false);
+  const [allowUnreadableFlash, setAllowUnreadableFlash] = useState(false);
+  const [confirmClearVisitOpen, setConfirmClearVisitOpen] = useState(false);
   const supported = supportsWebSerial();
+  const otaRelease = useOtaRelease(institutionScopedAccessToken, selectedCableTarget === "v2" ? "V2" : "V3");
+
+  useEffect(() => {
+    setVisitLog(loadVisitLog());
+  }, []);
+
+  function refreshVisitLog() {
+    setVisitLog(loadVisitLog());
+  }
 
   const recoveryRelease = resolveCableRecoveryRelease(selectedCableTarget);
   const cableRelease = resolveCableFirmwareReleaseForTarget(
@@ -158,6 +184,21 @@ export function DeviceImportCenter() {
     : normalizedDeviceId || "Sin identificación automática";
   const detectedDeviceId = deviceInfo?.deviceId || normalizedDeviceId || null;
   const uploadedGameIds = useMemo(() => new Set(uploadedGames.map((game) => game.gameId)), [uploadedGames]);
+  const currentVisit = useMemo(
+    () => visitLog.find((record) => record.deviceId === normalizedDeviceId) ?? null,
+    [visitLog, normalizedDeviceId],
+  );
+  const gate = firmwareGate(sessionReadDone ? currentVisit : null);
+  const firmwareAllowed = gate.allowed || allowUnreadableFlash;
+  const firmwareGateMessage = gate.allowed
+    ? gate.reason === "no_games"
+      ? "La caja no tiene partidas guardadas: se puede actualizar."
+      : "Todas las partidas de esta caja están confirmadas por el servidor: se puede actualizar."
+    : gate.reason === "not_read"
+      ? "Antes de actualizar: conectá la caja y presioná «Leer partidas» para registrar qué tiene guardado."
+      : gate.reason === "unreadable_games"
+        ? `No se pudieron leer las partidas ${gate.pending.join(", ")}. Volvé a leer antes de actualizar.`
+        : `Faltan subir ${gate.pending.length} partida(s) de esta caja. Subilas y esperá la confirmación antes de actualizar.`;
 
   const [selectedGameIds, setSelectedGameIds] = useState<number[]>([]);
 
@@ -215,6 +256,8 @@ export function DeviceImportCenter() {
     setFirmwareResult(null);
     setSelectedCableTarget("v3");
     setConfirmedCableTarget(false);
+    setSessionReadDone(false);
+    setAllowUnreadableFlash(false);
   }
 
   useEffect(() => {
@@ -294,7 +337,21 @@ export function DeviceImportCenter() {
         const bTime = Date.parse(b.startedAt);
         return (Number.isFinite(bTime) ? bTime : 0) - (Number.isFinite(aTime) ? aTime : 0);
       });
+      const readDeviceId = cleanDeviceId(deviceInfo?.deviceId || deviceId);
+      const registerRead = (unreadable: number[]) => {
+        if (readDeviceId.length !== 12) return;
+        recordRead({
+          deviceId: readDeviceId,
+          hardware: deviceInfo?.hardware ?? null,
+          firmwareVersion: deviceInfo?.firmwareVersion ?? null,
+          gameIds: sortedSummaries.map((summary) => summary.gameId),
+          unreadableGameIds: unreadable,
+        });
+        refreshVisitLog();
+      };
       if (sortedSummaries.length === 0) {
+        registerRead([]);
+        setSessionReadDone(true);
         setFeedback({ kind: "info", title: "No hay partidas para sincronizar", message: "La MagicBox está conectada correctamente, pero no tiene partidas guardadas internamente." });
         setPhase("connected");
         return;
@@ -321,6 +378,8 @@ export function DeviceImportCenter() {
         }
       }
       if (!isCurrentSession(generation, client ?? undefined)) return;
+      registerRead(failedGameIds);
+      setSessionReadDone(true);
       if (failedGameIds.length > 0) {
         setFeedback({ kind: "error", title: "Lectura incompleta", message: `Se extrajeron ${downloaded.length} partidas. No se pudieron leer: ${failedGameIds.join(", ")}. Permanecen guardadas en la MagicBox.` });
       }
@@ -351,7 +410,8 @@ export function DeviceImportCenter() {
   async function updateFirmware() {
     const release = cableRelease;
     const target = selectedCableTarget;
-    if (!confirmedCableTarget || !release) return;
+    if (!confirmedCableTarget || !release || !firmwareAllowed) return;
+    const flashedDeviceId = normalizedDeviceId;
     const generation = sessionGenerationRef.current + 1;
     sessionGenerationRef.current = generation;
     const client = clientRef.current;
@@ -374,11 +434,15 @@ export function DeviceImportCenter() {
           setFirmwareStatus(message);
         },
       });
+      if (flashedDeviceId.length === 12) {
+        recordFlashed(flashedDeviceId, release.version || "", target.toUpperCase());
+        refreshVisitLog();
+      }
       if (!isCurrentSession(generation)) return;
       const completed: Feedback = {
         kind: result?.requiresReconnect ? "info" : "success",
         title: result?.requiresReconnect ? "Firmware cargado: reconectá el cable" : "Firmware cargado correctamente",
-        message: `La carga de ${release.version || "firmware"} en MagicBox ${target.toUpperCase()} terminó. ${result?.requiresReconnect ? "No se pudo confirmar el reinicio automático o la liberación del puerto USB. " : ""}Ya podés desconectar y volver a conectar el cable USB. Luego presioná «Conectar» para comprobar que la MagicBox responde.`,
+        message: `La carga de ${release.version || "firmware"} en MagicBox ${target.toUpperCase()} terminó. ${result?.requiresReconnect ? "No se pudo confirmar el reinicio automático o la liberación del puerto USB. " : ""}Ya podés desconectar y volver a conectar el cable USB. Luego presioná «Conectar» y «Leer partidas»: así se verifica que la MagicBox conserva todas sus partidas.`,
       };
       setFirmwareProgress(100);
       setFirmwareStatus("Carga completada · 100%");
@@ -655,7 +719,9 @@ export function DeviceImportCenter() {
           shouldUpdateUploadedGames: false,
           accessToken: tokens.accessToken as string,
         });
+        recordUploadConfirmed(cleanDeviceId(record.deviceId), record.selectedGameIds);
       }
+      refreshVisitLog();
       if (isCurrentSession(generation, client ?? undefined)) {
         setFeedback({
           kind: "success",
@@ -706,6 +772,8 @@ export function DeviceImportCenter() {
         accessToken: tokens.accessToken as string,
       });
 
+      recordUploadConfirmed(cleanDeviceId(deviceId), selectedGames.map((game) => game.summary.gameId));
+      refreshVisitLog();
       if (!isCurrentSession(generation, client ?? undefined)) return;
       setPhase("ready");
       setFeedback({
@@ -733,6 +801,8 @@ export function DeviceImportCenter() {
       await client.deleteGames(gameIds);
       if (!isCurrentSession(generation, client ?? undefined)) return;
       setDeletedGameIds((current) => Array.from(new Set([...current, ...gameIds])));
+      recordDeleted(normalizedDeviceId, gameIds);
+      refreshVisitLog();
       setFeedback({ kind: "success", title: "Borrado completado", message: `Se confirmó el borrado de ${gameIds.length} partidas originales en la MagicBox. Las copias cargadas en la cuenta permanecen disponibles.` });
     } catch (cause) {
       if (!isCurrentSession(generation, client ?? undefined)) return;
@@ -740,6 +810,33 @@ export function DeviceImportCenter() {
     } finally {
       if (isCurrentSession(generation, client ?? undefined)) setIsDeleting(false);
     }
+  }
+
+  function saveLocalBackup() {
+    if (games.length === 0) return;
+    const id = normalizedDeviceId || "sin-id";
+    const backup = {
+      format: "magicbox-cable-backup",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      device: { deviceId: normalizedDeviceId || null, hardware: deviceInfo?.hardware ?? null, firmwareVersion: deviceInfo?.firmwareVersion ?? null },
+      games: games.map(({ summary, players, turns }) => ({ summary, players, turns })),
+    };
+    downloadTextFile(JSON.stringify(backup, null, 2), `magicbox-${id}-partidas-${fileStamp()}.json`, "application/json");
+    if (normalizedDeviceId.length === 12) {
+      recordLocalBackup(normalizedDeviceId);
+      refreshVisitLog();
+    }
+  }
+
+  function downloadVisitReport() {
+    downloadTextFile(visitLogToCsv(visitLog), `magicbox-visita-${fileStamp()}.csv`, "text/csv;charset=utf-8");
+  }
+
+  function clearVisit() {
+    clearVisitLog();
+    setConfirmClearVisitOpen(false);
+    refreshVisitLog();
   }
 
   function toggleSelectedGame(gameId: number) {
@@ -771,6 +868,12 @@ export function DeviceImportCenter() {
           <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setConfirmDeleteOpen(false)}>Cancelar</Button><Button variant="destructive" onClick={deleteUploadedGames}><Trash2 className="size-4" />Borrar originales</Button></div>
         </div>
       </Modal>
+      <Modal open={confirmClearVisitOpen} onClose={() => setConfirmClearVisitOpen(false)} title="Empezar visita nueva" description="Borra el registro de visita de este navegador. No toca las cajas ni las partidas en la cuenta." className="max-w-xl">
+        <div className="space-y-5">
+          <p className="text-sm text-muted-foreground">Descargá antes el CSV si lo querés conservar.</p>
+          <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setConfirmClearVisitOpen(false)}>Cancelar</Button><Button variant="destructive" onClick={clearVisit}>Borrar registro</Button></div>
+        </div>
+      </Modal>
       <SectionHeader eyebrow="Sync por cable" title="Sincronizar partidas de una MagicBox" description="Conectá la MagicBox por USB, revisá quién usó cada color y recién después subí las partidas. El dispositivo se borra únicamente cuando el servidor confirma cada carga." />
       <SyncNavigation />
       <nav aria-label="Pasos de la sincronización por cable" className="flex gap-2 overflow-x-auto rounded-2xl border bg-muted/30 p-2 text-sm">
@@ -795,6 +898,15 @@ export function DeviceImportCenter() {
         </CardContent>
       </Card>
 
+      <Card id="cable-visit" className="scroll-mt-28">
+        <CardHeader><CardTitle className="flex items-center gap-2"><ClipboardCheck className="size-5" />Registro de visita</CardTitle><CardDescription>Orden seguro por caja: leer → guardar copia → subir y confirmar → actualizar firmware → reconectar y volver a leer para verificar. Se guarda en este navegador.</CardDescription></CardHeader>
+        <CardContent className="space-y-3">
+          {currentVisit ? <div className="rounded-xl border bg-muted/20 p-3 text-sm"><p className="font-medium">Caja {currentVisit.deviceId}: {visitStageLabel(currentVisit.stage)}</p><p className="mt-1 text-muted-foreground">{currentVisit.gameIdsBefore.length} partidas al llegar · {currentVisit.uploadedGameIds.length} confirmadas en el servidor{currentVisit.localBackupAt ? " · copia local guardada" : ""}{currentVisit.flashedVersion ? ` · firmware ${currentVisit.flashedVersion} grabado` : ""}</p>{currentVisit.stage === "flashed" ? <p className="mt-1 text-amber-800">Falta verificar: reconectá y presioná «Leer partidas».</p> : null}{currentVisit.stage === "verification_failed" ? <p className="mt-1 text-destructive">Después de grabar no aparecen las partidas {currentVisit.missingAfterFlash.join(", ")}. No borres nada de esta caja y revisá que estén en la cuenta.</p> : null}</div> : <p className="text-sm text-muted-foreground">Todavía no hay registro para la caja conectada. Se crea al presionar «Leer partidas».</p>}
+          {visitLog.length > 0 ? <div className="overflow-x-auto rounded-xl border"><table className="w-full text-left text-sm"><thead className="bg-muted/40 text-xs text-muted-foreground"><tr><th className="px-3 py-2">Caja</th><th className="px-3 py-2">Placa</th><th className="px-3 py-2">Firmware</th><th className="px-3 py-2">Partidas</th><th className="px-3 py-2">En servidor</th><th className="px-3 py-2">Estado</th></tr></thead><tbody>{visitLog.map((record) => <tr key={record.deviceId} className="border-t"><td className="px-3 py-2 font-mono">{record.deviceId}</td><td className="px-3 py-2">{record.hardware || "-"}</td><td className="px-3 py-2">{record.firmwareBefore || "-"}{record.firmwareAfter ? ` → ${record.firmwareAfter}` : record.flashedVersion ? ` → ${record.flashedVersion}?` : ""}</td><td className="px-3 py-2">{record.gameIdsBefore.length}</td><td className="px-3 py-2">{record.uploadedGameIds.length}</td><td className="px-3 py-2">{visitStageLabel(record.stage)}</td></tr>)}</tbody></table></div> : null}
+          <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={downloadVisitReport} disabled={visitLog.length === 0}><Download className="size-4" />Descargar registro (CSV)</Button><Button variant="ghost" onClick={() => setConfirmClearVisitOpen(true)} disabled={visitLog.length === 0}><Trash2 className="size-4" />Empezar visita nueva</Button></div>
+        </CardContent>
+      </Card>
+
       <Card id="cable-firmware" className="scroll-mt-28">
         <CardHeader><CardTitle className="flex items-center gap-2"><Cpu className="size-5" />Actualizar firmware por cable</CardTitle><CardDescription>La actualización normal valida tamaño y SHA-256 y conserva NVS y LittleFS. Para placas vacías, muy antiguas o con un layout incompatible, también podés lanzar una recuperación completa con borrado total, advertencia explícita y respaldo previo.</CardDescription></CardHeader>
         <CardContent className="space-y-4">
@@ -806,7 +918,8 @@ export function DeviceImportCenter() {
           <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-1" checked={confirmedCableTarget} onChange={(event) => setConfirmedCableTarget(event.target.checked)} disabled={isUpdatingFirmware || !cableRelease} /><span>Confirmo que es una MagicBox {selectedCableTarget === "v2" ? "V2" : "V3"} y mantendré el cable conectado durante toda la actualización.</span></label>
           {(isUpdatingFirmware || firmwareStatus) ? <div className="space-y-2"><div role="progressbar" aria-label="Progreso de actualización" aria-valuemin={0} aria-valuemax={100} aria-valuenow={firmwareProgress} className="h-2 overflow-hidden rounded-full bg-muted"><div className={`h-full transition-all ${firmwareResult?.kind === "error" ? "bg-destructive" : "bg-primary"}`} style={{ width: `${firmwareProgress}%` }} /></div><p aria-live="polite" className="text-sm text-muted-foreground">{firmwareStatus}{isUpdatingFirmware ? ` (${firmwareProgress}%) · Mantené el cable conectado.` : ""}</p></div> : null}
           {firmwareResult ? <div role={firmwareResult.kind === "error" ? "alert" : "status"} className={`rounded-xl border p-4 ${firmwareResult.kind === "error" ? "border-destructive/40 bg-destructive/5" : firmwareResult.kind === "success" ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-amber-300 bg-amber-50 text-amber-900"}`}><p className="flex items-center gap-2 font-semibold">{firmwareResult.kind === "success" ? <CheckCircle2 className="size-5" /> : <AlertTriangle className="size-5" />}{firmwareResult.title}</p><p className="mt-2 text-sm">{firmwareResult.message}</p><Button className="mt-3" variant="outline" onClick={() => setFeedback(firmwareResult)}>Ver resultado</Button></div> : null}
-          <Button onClick={updateFirmware} disabled={!supported || !confirmedCableTarget || isUpdatingFirmware || !cableRelease}>{isUpdatingFirmware ? <LoaderCircle className="size-4 animate-spin" /> : <Cpu className="size-4" />}{isUpdatingFirmware ? "Actualizando…" : `Actualizar a ${cableRelease?.version}`}</Button>
+          <div aria-live="polite" data-testid="firmware-gate" className={`rounded-xl border p-3 text-sm ${gate.allowed ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-amber-300 bg-amber-50 text-amber-900"}`}><p className="flex items-center gap-2 font-medium">{gate.allowed ? <CheckCircle2 className="size-4" /> : <AlertTriangle className="size-4" />}{firmwareGateMessage}</p>{!gate.allowed && gate.reason !== "pending_upload" ? <label className="mt-2 flex items-start gap-2 text-xs"><input type="checkbox" className="mt-0.5" checked={allowUnreadableFlash} onChange={(event) => setAllowUnreadableFlash(event.target.checked)} disabled={isUpdatingFirmware} /><span>La caja no permite leer sus partidas. Actualizar igual: la actualización normal conserva la memoria de partidas, pero no queda copia en el servidor.</span></label> : null}</div>
+          <Button onClick={updateFirmware} disabled={!supported || !confirmedCableTarget || isUpdatingFirmware || !cableRelease || !firmwareAllowed}>{isUpdatingFirmware ? <LoaderCircle className="size-4 animate-spin" /> : <Cpu className="size-4" />}{isUpdatingFirmware ? "Actualizando…" : `Actualizar a ${cableRelease?.version}`}</Button>
           {recoveryRelease ? (
             <div className={`space-y-3 rounded-xl border p-4 ${recoveryRequired ? "border-destructive/40 bg-destructive/5" : "border-amber-300 bg-amber-50/80"}`}>
               <div className="flex gap-3">
@@ -825,7 +938,7 @@ export function DeviceImportCenter() {
         </CardContent>
       </Card>
 
-      {games.length > 0 ? <Card id="cable-upload" className="scroll-mt-28 border-primary/30 bg-primary/5"><CardHeader><CardTitle className="flex items-center gap-2"><UploadCloud className="size-5" />Subir y administrar originales</CardTitle><CardDescription>La subida y el borrado son acciones separadas. Primero se confirma la copia en el servidor; después podés decidir cuándo borrar los originales de la MagicBox.</CardDescription></CardHeader><CardContent className="space-y-3"><div className="flex flex-wrap items-center gap-3">{pendingUploads.length > 0 ? <Button variant="outline" onClick={retryPendingUploads} disabled={phase === "uploading" || isDeleting}><UploadCloud className="size-4" />Reintentar {pendingUploads.length} pendientes</Button> : null}<Button onClick={uploadGames} disabled={phase !== "ready" || !validDeviceId || isDeleting || selectedGames.length === 0}><UploadCloud className="size-4" />Subir {selectedGames.length} partidas</Button><Button variant="destructive" onClick={() => setConfirmDeleteOpen(true)} disabled={!allSelectedGamesUploaded || allSelectedGamesDeleted || phase === "uploading" || isDeleting}><Trash2 className="size-4" />{isDeleting ? "Borrando…" : allSelectedGamesDeleted ? "Originales borrados" : `Borrar ${selectedGames.length} originales`}</Button>{phase === "uploading" ? <span className="text-sm text-muted-foreground"><LoaderCircle className="mr-1 inline size-4 animate-spin" />Subiendo…</span> : null}</div>{!validDeviceId ? <p className="text-sm text-amber-700">Falta un ID válido de 12 caracteres para vincular las partidas.</p> : null}{!allSelectedGamesUploaded ? <p className="text-sm text-muted-foreground">El borrado se habilita cuando el servidor confirma todas las partidas seleccionadas.</p> : <p className="text-sm text-emerald-700">Carga confirmada para la selección. Los originales siguen en la MagicBox hasta que pulses borrar.</p>}</CardContent></Card> : null}
+      {games.length > 0 ? <Card id="cable-upload" className="scroll-mt-28 border-primary/30 bg-primary/5"><CardHeader><CardTitle className="flex items-center gap-2"><UploadCloud className="size-5" />Subir y administrar originales</CardTitle><CardDescription>La subida y el borrado son acciones separadas. Primero se confirma la copia en el servidor; después podés decidir cuándo borrar los originales de la MagicBox.</CardDescription></CardHeader><CardContent className="space-y-3"><div className="flex flex-wrap items-center gap-3">{pendingUploads.length > 0 ? <Button variant="outline" onClick={retryPendingUploads} disabled={phase === "uploading" || isDeleting}><UploadCloud className="size-4" />Reintentar {pendingUploads.length} pendientes</Button> : null}<Button variant="outline" onClick={saveLocalBackup} disabled={phase === "uploading" || games.length === 0}><HardDriveDownload className="size-4" />Guardar copia en esta computadora</Button><Button onClick={uploadGames} disabled={phase !== "ready" || !validDeviceId || isDeleting || selectedGames.length === 0}><UploadCloud className="size-4" />Subir {selectedGames.length} partidas</Button><Button variant="destructive" onClick={() => setConfirmDeleteOpen(true)} disabled={!allSelectedGamesUploaded || allSelectedGamesDeleted || phase === "uploading" || isDeleting}><Trash2 className="size-4" />{isDeleting ? "Borrando…" : allSelectedGamesDeleted ? "Originales borrados" : `Borrar ${selectedGames.length} originales`}</Button>{phase === "uploading" ? <span className="text-sm text-muted-foreground"><LoaderCircle className="mr-1 inline size-4 animate-spin" />Subiendo…</span> : null}</div>{!validDeviceId ? <p className="text-sm text-amber-700">Falta un ID válido de 12 caracteres para vincular las partidas.</p> : null}{!allSelectedGamesUploaded ? <p className="text-sm text-muted-foreground">El borrado se habilita cuando el servidor confirma todas las partidas seleccionadas.</p> : <p className="text-sm text-emerald-700">Carga confirmada para la selección. Los originales siguen en la MagicBox hasta que pulses borrar.</p>}</CardContent></Card> : null}
 
       {selectedGame ? (
         <>

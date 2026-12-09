@@ -22,6 +22,8 @@ function normalizeOtaRelease(input: unknown): OtaReleaseRecord {
   return {
     id: asString(record.id),
     channel: asString(record.channel),
+    hardware: asString(record.hardware),
+    blockedReason: asString(record.blocked_reason),
     configured: Boolean(record.configured),
     currentVersion: asString(record.current_version),
     latestVersion: asString(record.latest_version),
@@ -60,13 +62,17 @@ function normalizeOtaReleaseList(input: unknown): OtaReleaseListResponse {
   };
 }
 
-export async function getOtaRelease(token: string) {
+function withHardware(path: string, hardware?: string) {
+  return hardware ? `${path}?hardware=${encodeURIComponent(hardware)}` : path;
+}
+
+export async function getOtaRelease(token: string, hardware?: string) {
   try {
-    const response = await apiRequest<unknown>(apiEndpoints.settings.otaRelease, { token });
+    const response = await apiRequest<unknown>(withHardware(apiEndpoints.settings.otaRelease, hardware), { token });
     return normalizeOtaRelease(response);
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) {
-      const legacyResponse = await apiRequest<unknown>(apiEndpoints.settings.otaReleaseLegacy, { token });
+      const legacyResponse = await apiRequest<unknown>(withHardware(apiEndpoints.settings.otaReleaseLegacy, hardware), { token });
       return normalizeOtaRelease(legacyResponse);
     }
     throw error;
@@ -82,6 +88,7 @@ export async function createOtaRelease(token: string, payload: CreateOtaReleaseP
   const formData = new FormData();
   formData.append("file", payload.file);
   formData.append("version", payload.version);
+  formData.append("hardware", payload.hardware);
   if (payload.channel) formData.append("channel", payload.channel);
   if (payload.minimumSupportedVersion) formData.append("minimum_supported_version", payload.minimumSupportedVersion);
   if (payload.minAppVersion) formData.append("min_app_version", payload.minAppVersion);
@@ -105,10 +112,10 @@ export async function activateOtaRelease(token: string, releaseId: string) {
   return normalizeOtaRelease(response);
 }
 
-export function useOtaRelease(token?: string) {
+export function useOtaRelease(token?: string, hardware?: string) {
   return useQuery({
-    queryKey: ["settings", "ota-release", token],
-    queryFn: () => getOtaRelease(token as string),
+    queryKey: ["settings", "ota-release", token, hardware ?? null],
+    queryFn: () => getOtaRelease(token as string, hardware),
     enabled: Boolean(token),
   });
 }

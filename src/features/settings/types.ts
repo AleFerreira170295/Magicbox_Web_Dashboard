@@ -3,6 +3,8 @@ import type { JsonObject } from "@/lib/api/types";
 export interface OtaReleaseRecord {
   id?: string | null;
   channel?: string | null;
+  hardware?: string | null;
+  blockedReason?: string | null;
   configured: boolean;
   currentVersion?: string | null;
   latestVersion?: string | null;
@@ -36,9 +38,12 @@ export interface OtaReleaseListResponse {
   totalPages: number;
 }
 
+export type OtaHardware = "V2" | "V3";
+
 export interface CreateOtaReleasePayload {
   file: File;
   version: string;
+  hardware: OtaHardware;
   channel?: string;
   minimumSupportedVersion?: string;
   minAppVersion?: string;
