@@ -615,7 +615,9 @@ export function DeviceImportCenter() {
       try {
         await uploadRawGameSync(accessToken, envelope);
       } catch (cause) {
-        if (cause instanceof ApiError && isRawIngestionSkippableStatus(cause.status)) {
+        const errorCode = cause instanceof ApiError ? cause.payload?.error?.code : undefined;
+        const isAssignmentError = typeof errorCode === "string" && errorCode.startsWith("INSTITUTION_");
+        if (cause instanceof ApiError && !isAssignmentError && isRawIngestionSkippableStatus(cause.status)) {
           rawAuthSkipped = true;
           rawAuthStatus = cause.status;
           break;
@@ -625,7 +627,9 @@ export function DeviceImportCenter() {
           state: "failed",
           lastError: {
             title: "No se pudo subir los originales",
-            message: "Fallo durante /ingestion/raw-syncs",
+            message: cause instanceof ApiError && cause.payload?.error?.message
+              ? cause.payload.error.message
+              : "Fallo durante /ingestion/raw-syncs",
             status: cause instanceof ApiError ? cause.status : undefined,
             endpoint: "/ingestion/raw-syncs",
             method: "POST",
