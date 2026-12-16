@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { Geist_Mono, Manrope } from "next/font/google";
+import { Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 
-const manrope = Manrope({
-  variable: "--font-manrope",
+const jakarta = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
 });
 
 const geistMono = Geist_Mono({
@@ -24,7 +25,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" className={`${manrope.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang="es" className={`${jakarta.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="min-h-full w-full bg-background text-foreground">
         <div id="app-root" className="min-h-full w-full bg-background">
           <Providers>{children}</Providers>

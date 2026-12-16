@@ -242,9 +242,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         {tutorialVisible ? <WebOnboardingTour user={user} onSkip={finishTutorial} onComplete={finishTutorial} /> : null}
 
         <div className="grid min-h-screen xl:grid-cols-[clamp(248px,22vw,320px)_minmax(0,1fr)]">
-          <aside className="hidden border-r border-border/70 bg-white/92 text-sidebar-foreground xl:block">
+          <aside className="hidden border-r border-border/70 bg-sidebar text-sidebar-foreground xl:block">
             <div className="sticky top-0 flex h-screen flex-col overflow-y-auto px-5 py-5">
-              <div className="rounded-[28px] border border-border/80 bg-[linear-gradient(180deg,rgba(255,255,255,0.98),rgba(242,248,253,0.95))] px-5 py-6 shadow-[0_18px_44px_rgba(33,59,87,0.08)]">
+              <div className="rounded-3xl border border-border bg-[linear-gradient(135deg,#ffffff_0%,#eaf6fd_100%)] px-5 py-6 shadow-[0_2px_8px_rgba(20,35,60,0.05)]">
                 <div className="flex items-start gap-4">
                   <BrandLogo variant="icon" className="w-14 shrink-0" />
                   <div className="min-w-0">
@@ -253,7 +253,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   </div>
                 </div>
 
-                <div className="mt-5 rounded-[22px] border border-border/80 bg-secondary/45 p-4">
+                <div className="mt-5 rounded-2xl border border-border bg-muted p-4">
                   <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
                     <Sparkles className="size-4 text-primary" />
                     {experienceMeta.title}
@@ -261,7 +261,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </div>
 
                 {hasTutorialPending ? (
-                  <div className="mt-4 rounded-[22px] border border-primary/14 bg-primary/7 p-4">
+                  <div className="mt-4 rounded-2xl border border-border bg-secondary p-4">
                     <div className="flex items-center justify-between gap-3">
                       <div>
                         <p className="text-sm font-semibold text-foreground">{t.appShell.tutorialAvailable}</p>
@@ -293,27 +293,27 @@ export function AppShell({ children }: { children: ReactNode }) {
                           <Link
                             key={item.href}
                             href={item.href}
+                            aria-current={active ? "page" : undefined}
                             className={cn(
-                              "group flex items-center gap-3 rounded-[22px] border px-4 py-3 transition-all",
+                              "group flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 transition-colors duration-150",
                               active
-                                ? "border-primary/18 bg-primary/10 shadow-[0_16px_34px_rgba(71,185,239,0.12)]"
-                                : "border-transparent text-foreground/80 hover:border-border/80 hover:bg-white hover:text-foreground hover:shadow-[0_10px_22px_rgba(33,59,87,0.05)]",
+                                ? "bg-secondary text-primary"
+                                : "text-muted-foreground hover:bg-muted hover:text-foreground",
                             )}
                           >
                             <span
                               className={cn(
-                                "flex size-10 shrink-0 items-center justify-center rounded-2xl border",
+                                "flex size-8 shrink-0 items-center justify-center rounded-lg",
                                 active
-                                  ? "border-primary/12 bg-white text-primary"
-                                  : "border-border/70 bg-secondary/45 text-foreground/65 group-hover:text-foreground",
+                                  ? "bg-white text-primary"
+                                  : "text-muted-foreground group-hover:text-foreground",
                               )}
                             >
                               <Icon className="size-4" />
                             </span>
                             <span className="min-w-0 flex-1">
-                              <span className="flex items-center gap-2 text-[15px] font-semibold leading-5 text-foreground">
+                              <span className={cn("flex items-center gap-2 text-[15px] font-semibold leading-5", active ? "text-primary" : "text-inherit")}>
                                 {item.label}
-                                {active ? <span className="size-1.5 rounded-full bg-primary" /> : null}
                               </span>
                             </span>
                           </Link>
@@ -324,7 +324,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 ))}
               </nav>
 
-              <div className="mt-6 rounded-[24px] border border-border/80 bg-white/90 px-4 py-4 text-xs text-muted-foreground shadow-[0_12px_28px_rgba(33,59,87,0.05)]">
+              <div className="mt-6 rounded-2xl border border-border bg-white px-4 py-4 text-xs text-muted-foreground">
                 <p className="font-semibold uppercase tracking-[0.18em] text-foreground/60">{t.appShell.apiBase}</p>
                 <p className="mt-2 break-all leading-5 text-foreground">{appConfig.apiBaseUrl}</p>
               </div>
@@ -332,7 +332,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </aside>
 
           <div className="flex min-h-screen min-w-0 flex-col">
-            <header className="sticky top-0 z-20 border-b border-border/70 bg-background/88 backdrop-blur-xl">
+            <header className="sticky top-0 z-20 border-b border-border/70 bg-background/92 backdrop-blur-md">
               <div className="container-shell flex min-w-0 flex-col gap-4 py-4 lg:flex-row lg:items-center lg:justify-between">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-foreground/45">
@@ -345,7 +345,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     ) : null}
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-3">
-                    <h1 className="text-2xl font-semibold tracking-[-0.04em] text-foreground lg:text-[2rem]">
+                    <h1 className="text-2xl font-bold tracking-[-0.01em] text-foreground lg:text-[2rem]">
                       {currentItem?.label || user?.fullName || "MagicBox"}
                     </h1>
                     {currentItem ? <Badge variant="outline">{t.appShell.activeScreen}</Badge> : null}
@@ -354,7 +354,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
                 <div className="flex min-w-0 flex-col gap-3 lg:items-end">
                   <div className="flex flex-wrap items-center gap-2">
-                    <LanguageSwitcher className="rounded-full border border-border/80 bg-white/95 px-3 py-2 shadow-[0_10px_24px_rgba(33,59,87,0.08)]" />
+                    <LanguageSwitcher className="rounded-xl border border-border bg-white px-3 py-2" />
                     {user?.roles?.map((role) => (
                       <Badge key={role} variant="secondary" className="bg-white">
                         {t.appShell.roleLabels[role] ?? role}
@@ -390,9 +390,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <Link
                       key={item.href}
                       href={item.href}
+                      aria-current={active ? "page" : undefined}
                       className={cn(
-                        "inline-flex items-center gap-2 rounded-full border px-3 py-2 text-sm font-medium whitespace-nowrap shadow-[0_8px_18px_rgba(33,59,87,0.06)]",
-                        active ? "border-primary bg-primary text-white" : "border-border bg-white text-foreground",
+                        "inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold whitespace-nowrap",
+                        active ? "border-transparent bg-secondary text-primary" : "border-border bg-white text-muted-foreground",
                       )}
                     >
                       <Icon className="size-4" />

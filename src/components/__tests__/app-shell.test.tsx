@@ -107,7 +107,7 @@ describe("AppShell navigation", () => {
 
     expect(screen.getByRole("heading", { name: "Sincronizaciones" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Mi perfil" })).not.toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: "Sincronizaciones" })[0]).toHaveClass("bg-primary/10");
+    expect(screen.getAllByRole("link", { name: "Sincronizaciones" })[0]).toHaveAttribute("aria-current", "page");
   });
 
   it("keeps permissions navigation visible for institution-admin sessions with ACL read access", () => {
