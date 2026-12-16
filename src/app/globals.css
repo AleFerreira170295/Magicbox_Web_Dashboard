@@ -1,26 +1,46 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f5f9fd;
-  --foreground: #16202c;
+  /* MagicBox Design System 2.0 · Colorful Premium Minimalism */
+  --mb-sky: #40b5e8;
+  --mb-blue: #0875d1;
+  --mb-yellow: #ffd536;
+  --mb-coral: #f65c68;
+  --mb-violet: #9365e8;
+  --mb-mint: #19b989;
+  --mb-blue-bg: #eaf6fd;
+  --mb-violet-ink: #7949d7;
+  --mb-violet-bg: #f2ecfc;
+  --mb-green-ink: #087c59;
+  --mb-green-bg: #e8f9f2;
+  --mb-amber-ink: #956500;
+  --mb-amber-bg: #fff7df;
+  --mb-coral-ink: #b42340;
+  --mb-coral-bg: #fff0f3;
+  --mb-shadow: 0 2px 8px rgba(20, 35, 60, 0.05);
+  --mb-shadow-hover: 0 8px 24px rgba(20, 35, 60, 0.08);
+  --mb-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --background: #f5f8fc;
+  --foreground: #14233c;
   --card: #ffffff;
-  --card-foreground: #16202c;
-  --muted: #edf5fb;
-  --muted-foreground: #566577;
-  --border: #cfddea;
-  --input: #cfddea;
-  --primary: #47b9ef;
+  --card-foreground: #14233c;
+  --muted: #edf2f7;
+  --muted-foreground: #52647a;
+  --border: #dfe8f1;
+  --input: #8293a8;
+  --primary: #086bc1;
   --primary-foreground: #ffffff;
-  --secondary: #e8f3fb;
-  --secondary-foreground: #17455d;
-  --accent: #e7f9f1;
-  --accent-foreground: #207257;
-  --destructive: #dc5b5b;
+  --secondary: #eaf6fd;
+  --secondary-foreground: #086bc1;
+  --accent: #e8f9f2;
+  --accent-foreground: #087c59;
+  --destructive: #b42340;
   --destructive-foreground: #ffffff;
-  --ring: #77cef5;
+  --ring: #0875d1;
   --sidebar: #ffffff;
-  --sidebar-foreground: #20242f;
-  --warning: #f59e0b;
+  --sidebar-foreground: #14233c;
+  --warning: #956500;
 }
 
 @theme inline {
@@ -43,12 +63,18 @@
   --color-ring: var(--ring);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
-  --font-sans: var(--font-manrope);
+  --font-sans: var(--font-jakarta);
   --font-mono: var(--font-geist-mono);
-  --radius-sm: 0.625rem;
-  --radius-md: 0.95rem;
-  --radius-lg: 1.35rem;
-  --radius-xl: 1.75rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+  --color-brand-sky: var(--mb-sky);
+  --color-brand-blue: var(--mb-blue);
+  --color-brand-yellow: var(--mb-yellow);
+  --color-brand-coral: var(--mb-coral);
+  --color-brand-violet: var(--mb-violet);
+  --color-brand-mint: var(--mb-mint);
 }
 
 * {
@@ -61,17 +87,14 @@ html, body {
 }
 
 html {
-  background: #f5f9fd;
+  background: var(--background);
 }
 
 body {
-  background:
-    radial-gradient(circle at top, rgba(71, 185, 239, 0.14), transparent 30%),
-    radial-gradient(circle at bottom right, rgba(128, 214, 250, 0.1), transparent 24%),
-    linear-gradient(180deg, #ffffff 0%, var(--background) 44%, #f0f7fc 100%);
+  background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-manrope), Arial, Helvetica, sans-serif;
-  letter-spacing: -0.02em;
+  font-family: var(--font-jakarta), system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
 #app-root {
@@ -80,7 +103,7 @@ body {
 }
 
 ::selection {
-  background: rgba(71, 185, 239, 0.24);
+  background: rgba(64, 181, 232, 0.24);
   color: var(--foreground);
 }
 
@@ -90,9 +113,23 @@ a {
 }
 
 .soft-panel {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(244, 249, 253, 0.96));
-  border: 1px solid rgba(207, 221, 234, 0.92);
-  box-shadow: 0 18px 42px rgba(33, 59, 87, 0.07);
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: var(--mb-shadow);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 .container-shell {
