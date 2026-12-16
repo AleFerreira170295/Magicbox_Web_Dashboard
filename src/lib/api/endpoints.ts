@@ -91,6 +91,12 @@ export const apiEndpoints = {
   analytics: {
     teacherDashboard: "/analytics/teacher/dashboard",
   },
+  support: {
+    config: "/support/config",
+    tickets: "/support/tickets",
+    ticketById: (id: number | string) => `/support/tickets/${id}`,
+    messages: (id: number | string) => `/support/tickets/${id}/messages`,
+  },
   exports: {
     rawSyncs: "/exports/raw-syncs",
     games: "/exports/games",

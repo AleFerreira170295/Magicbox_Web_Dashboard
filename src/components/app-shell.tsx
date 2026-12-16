@@ -13,6 +13,7 @@ import {
   ClipboardCheck,
   Database,
   KeyRound,
+  LifeBuoy,
   LogOut,
   Settings,
   ShieldAlert,
@@ -27,7 +28,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/auth-context";
 import { canAccessPermissionsModule, canReadFeature, canReadFeatureOrOwnedHome } from "@/features/auth/permission-contract";
-import { useLanguage } from "@/features/i18n/i18n-context";
+import { useLanguage, type AppLanguage } from "@/features/i18n/i18n-context";
 import { LanguageSwitcher } from "@/features/i18n/language-switcher";
 import type { AppRole } from "@/features/auth/types";
 import { completeTutorial, hasCompletedTutorial } from "@/features/tutorial/storage";
@@ -50,6 +51,12 @@ type NavigationItem = {
 
 const navigationSections: NavigationSection[] = ["summary", "operation", "governance", "technical"];
 
+const supportNavigation: Record<AppLanguage, { label: string; summary: string }> = {
+  es: { label: "Ayuda y soporte", summary: "Pedí ayuda al equipo de MagicBox y seguí tus consultas." },
+  en: { label: "Help & support", summary: "Ask the MagicBox team for help and follow your requests." },
+  pt: { label: "Ajuda e suporte", summary: "Peça ajuda à equipe MagicBox e acompanhe suas solicitações." },
+};
+
 function getExperienceMeta(
   user: { roles?: string[]; permissions?: string[] } | null | undefined,
   experienceMeta: ReturnType<typeof useLanguage>["t"]["appShell"]["experienceMeta"],
@@ -63,7 +70,8 @@ function getExperienceMeta(
   return experienceMeta.fallback;
 }
 
-function buildNavigation(t: ReturnType<typeof useLanguage>["t"]): NavigationItem[] {
+function buildNavigation(t: ReturnType<typeof useLanguage>["t"], language: AppLanguage): NavigationItem[] {
+  const support = supportNavigation[language] ?? supportNavigation.es;
   return [
   {
     href: "/profile",
@@ -71,6 +79,15 @@ function buildNavigation(t: ReturnType<typeof useLanguage>["t"]): NavigationItem
     summary: t.appShell.navigation.profile.summary,
     section: "summary",
     icon: UserRound,
+    roles: ["teacher", "director", "researcher", "family", "admin", "institution-admin", "government-viewer"] satisfies NavigationRole[],
+  },
+  {
+    href: "/support",
+    label: support.label,
+    summary: support.summary,
+    section: "summary",
+    icon: LifeBuoy,
+    isVisible: (user) => Boolean(user),
     roles: ["teacher", "director", "researcher", "family", "admin", "institution-admin", "government-viewer"] satisfies NavigationRole[],
   },
   {
@@ -192,10 +209,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [isTutorialOpen, setIsTutorialOpen] = useState(false);
   const experienceMeta = getExperienceMeta(user, t.appShell.experienceMeta);
-  const navigation = useMemo(() => buildNavigation(t), [t]);
+  const navigation = useMemo(() => buildNavigation(t, language), [t, language]);
   const hasTutorialPending = Boolean(user?.id && !hasCompletedTutorial(user.id));
   const tutorialVisible = isTutorialOpen;
 
