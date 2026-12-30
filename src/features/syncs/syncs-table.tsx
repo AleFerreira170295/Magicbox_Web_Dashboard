@@ -67,18 +67,18 @@ const syncsMessages: Record<AppLanguage, {
   listDescriptions: { default: string; teacher: string; director: string; family: string; researcher: string };
 }> = {
   es: {
-    eyebrow: { default: "Trazabilidad", teacher: "Teacher", director: "Director", family: "Family", researcher: "Researcher", institutionAdmin: "Institution admin", personal: "Mi actividad" },
+    eyebrow: { default: "Trazabilidad", teacher: "Docente", director: "Dirección", family: "Familia", researcher: "Investigación", institutionAdmin: "Admin. institucional", personal: "Mi actividad" },
     title: "Sincronizaciones",
     description: {
-      family: "Vista simple para seguir la actividad de sincronización reciente, con foco en si hubo captura, participantes y relación básica con las partidas.",
-      researcher: "Vista de evidencia sobre `/sync-sessions`, pensada para leer cobertura de captura, correlación con partidas y asociaciones clave sin quedarse solo en el payload raw.",
-      teacher: "Vista docente de sincronizaciones, pensada para conectar captura, participantes y dispositivo sin convertir la lectura en una consola técnica.",
-      director: "Vista directoral de sincronizaciones, útil para seguir captura, correlación con partidas y señales generales de trazabilidad a nivel institución.",
-      operational: "La vista usa `/sync-sessions` como superficie operativa real del parque disponible por ACL BLE, no solo como historial personal del usuario autenticado.",
-      personal: "Sin permiso BLE operativo, `/sync-sessions` vuelve a comportarse como historial personal del usuario autenticado.",
+      family: "Cada vez que la caja envía sus partidas queda registrado acá: cuándo fue y quiénes jugaron.",
+      researcher: "Los envíos de datos de las cajas: qué parte de la muestra llegó completa y con qué partida se relaciona cada envío.",
+      teacher: "Cada envío de partidas desde las cajas de tu aula: cuándo llegó, desde qué caja y quiénes participaron.",
+      director: "Los envíos de partidas desde las cajas de la institución, para comprobar que la información está llegando.",
+      operational: "Cada envío de partidas desde las cajas a las que tenés acceso: cuándo llegó, desde qué caja y si quedó asociado a una partida.",
+      personal: "Tus envíos de partidas: cuándo llegaron y desde qué caja.",
     },
-    searchPlaceholder: "Filtrar por syncId, origen, mazo, dispositivo o usuario",
-    rawOptions: { all: "Todas", withRaw: "Solo con raw", withoutRaw: "Solo sin raw" },
+    searchPlaceholder: "Buscar por caja, mazo, usuario o código de envío",
+    rawOptions: { all: "Todos los envíos", withRaw: "Con datos completos", withoutRaw: "Con datos incompletos" },
     accessOptions: { all: "Todos los accesos", owned: "Mis dispositivos", institution: "Institución visible", shared: "Compartidas", unresolved: "Sin asociación resuelta" },
     clearCrossFilter: "Quitar filtro cruzado",
     filteredDevice: (name) => `Dispositivo filtrado: ${name}`,
@@ -94,7 +94,7 @@ const syncsMessages: Record<AppLanguage, {
       personal: "Esta sesión no tiene lectura operativa de BLE, así que la tabla queda limitada a tus propias sincronizaciones.",
     },
     researcherCards: {
-      coverage: { title: "Cobertura de captura", description: "Se hace explícito qué parte de la muestra tiene raw disponible y qué parte todavía queda incompleta." },
+      coverage: { title: "Cobertura de captura", description: "Qué parte de la muestra llegó con datos completos y qué parte quedó incompleta." },
       correlation: { title: "Correlación con partida", description: "La relación entre sync y partida asociada ayuda a leer continuidad sin saltar entre pantallas para cada caso." },
       associations: { title: "Asociaciones clave", description: "Dispositivo, usuario y participantes quedan resumidos con lenguaje de evidencia y no solo de operación." },
     },
@@ -103,10 +103,10 @@ const syncsMessages: Record<AppLanguage, {
       participants: { title: "Participantes", description: "Cuando hay información disponible, se presenta en lenguaje simple y fácil de seguir." },
       relation: { title: "Relación con partidas", description: "Si una sync puede vincularse con una partida asociada, la conexión queda resumida sin meterse en detalles técnicos." },
     },
-    summaryLabels: { syncs: "Syncs", sample: "Muestra sync", withEvidence: "Con evidencia", withParticipants: "Con participantes", withDevice: "Con dispositivo", withVersion: "Con versión", unresolved: "Sin asociación" },
+    summaryLabels: { syncs: "Envíos", sample: "Envíos en la muestra", withEvidence: "Con evidencia", withParticipants: "Con participantes", withDevice: "Con dispositivo", withVersion: "Con versión", unresolved: "Sin asociación" },
     listTitles: { default: "Sesiones sincronizadas", teacher: "Sincronizaciones para aula", director: "Sincronizaciones para seguimiento", family: "Actividad de sincronización", researcher: "Muestra de sincronizaciones" },
     listDescriptions: {
-      default: "Seleccioná una sesión para inspeccionar contexto de dispositivo, usuario, participantes y payload raw más reciente.",
+      default: "Elegí un envío para ver desde qué caja llegó, quiénes jugaron y los datos recibidos.",
       teacher: "Seleccioná una sincronización para entender rápido dispositivo, participantes y vínculo con partida desde una lectura docente.",
       director: "Seleccioná una sincronización para revisar trazabilidad general, correlación con partida y contexto institucional disponible.",
       family: "Seleccioná una sincronización para ver un resumen simple de participantes, dispositivo y relación con la partida cuando exista.",
@@ -117,15 +117,15 @@ const syncsMessages: Record<AppLanguage, {
     eyebrow: { default: "Traceability", teacher: "Teacher", director: "Director", family: "Family", researcher: "Researcher", institutionAdmin: "Institution admin", personal: "My activity" },
     title: "Syncs",
     description: {
-      family: "Simple view to follow recent sync activity, focusing on capture, participants, and the basic relationship with games.",
-      researcher: "Evidence-oriented `/sync-sessions` view to read capture coverage, game correlation, and key associations without staying only at raw payload level.",
-      teacher: "Teacher-facing sync view designed to connect capture, participants, and device without turning the reading into a technical console.",
-      director: "Director-facing sync view to follow capture, game correlation, and broad traceability signals at institution level.",
-      operational: "The view uses `/sync-sessions` as the real operational surface of the BLE-ACL-visible fleet, not only as the authenticated user's personal history.",
-      personal: "Without operational BLE permission, `/sync-sessions` behaves again as the authenticated user's personal history.",
+      family: "Every time the box sends its games it is recorded here: when it happened and who played.",
+      researcher: "Data uploads from the boxes: how much of the sample arrived complete and which game each upload relates to.",
+      teacher: "Every games upload from your classroom boxes: when it arrived, from which box, and who took part.",
+      director: "Games uploads from the institution's boxes, to check that information is arriving.",
+      operational: "Every games upload from the boxes you can access: when it arrived, from which box, and whether it was linked to a game.",
+      personal: "Your games uploads: when they arrived and from which box.",
     },
-    searchPlaceholder: "Filter by syncId, source, deck, device, or user",
-    rawOptions: { all: "All", withRaw: "With raw only", withoutRaw: "Without raw only" },
+    searchPlaceholder: "Search by box, deck, user, or upload code",
+    rawOptions: { all: "All uploads", withRaw: "Complete data", withoutRaw: "Incomplete data" },
     accessOptions: { all: "All access", owned: "My devices", institution: "Institution-visible", shared: "Shared", unresolved: "Unresolved association" },
     clearCrossFilter: "Clear linked filter",
     filteredDevice: (name) => `Filtered device: ${name}`,
@@ -150,10 +150,10 @@ const syncsMessages: Record<AppLanguage, {
       participants: { title: "Participants", description: "When information is available, it is shown in simple, easy-to-follow language." },
       relation: { title: "Relationship with games", description: "If a sync can be linked to a game, the connection is summarized without diving into technical detail." },
     },
-    summaryLabels: { syncs: "Syncs", sample: "Sync sample", withEvidence: "With evidence", withParticipants: "With participants", withDevice: "With device", withVersion: "With version", unresolved: "Unresolved" },
+    summaryLabels: { syncs: "Uploads", sample: "Uploads in sample", withEvidence: "With evidence", withParticipants: "With participants", withDevice: "With device", withVersion: "With version", unresolved: "Unresolved" },
     listTitles: { default: "Synced sessions", teacher: "Syncs for classroom", director: "Syncs for follow-up", family: "Sync activity", researcher: "Sync sample" },
     listDescriptions: {
-      default: "Select a session to inspect device, user, participant, and latest raw payload context.",
+      default: "Pick an upload to see which box sent it, who played, and the data received.",
       teacher: "Select a sync to quickly understand device, participants, and relationship to a game from a teacher-focused reading.",
       director: "Select a sync to review overall traceability, game correlation, and available institution context.",
       family: "Select a sync to see a simple summary of participants, device, and relation to the game when available.",
@@ -161,18 +161,18 @@ const syncsMessages: Record<AppLanguage, {
     },
   },
   pt: {
-    eyebrow: { default: "Rastreabilidade", teacher: "Teacher", director: "Director", family: "Family", researcher: "Researcher", institutionAdmin: "Institution admin", personal: "Minha atividade" },
+    eyebrow: { default: "Rastreabilidade", teacher: "Docente", director: "Direção", family: "Família", researcher: "Pesquisa", institutionAdmin: "Admin. institucional", personal: "Minha atividade" },
     title: "Sincronizações",
     description: {
-      family: "Visão simples para acompanhar a atividade recente de sincronização, com foco em captura, participantes e relação básica com as partidas.",
-      researcher: "Visão de evidência sobre `/sync-sessions`, pensada para ler cobertura de captura, correlação com partidas e associações-chave sem ficar apenas no payload raw.",
-      teacher: "Visão docente de sincronizações, pensada para conectar captura, participantes e dispositivo sem transformar a leitura em um console técnico.",
-      director: "Visão diretiva de sincronizações, útil para acompanhar captura, correlação com partidas e sinais gerais de rastreabilidade no nível institucional.",
-      operational: "A visão usa `/sync-sessions` como superfície operacional real do parque disponível por ACL BLE, e não apenas como histórico pessoal do usuário autenticado.",
-      personal: "Sem permissão operacional de BLE, `/sync-sessions` volta a se comportar como histórico pessoal do usuário autenticado.",
+      family: "Cada vez que a caixa envia suas partidas fica registrado aqui: quando foi e quem jogou.",
+      researcher: "Os envios de dados das caixas: que parte da amostra chegou completa e com qual partida cada envio se relaciona.",
+      teacher: "Cada envio de partidas das caixas da sua sala: quando chegou, de qual caixa e quem participou.",
+      director: "Os envios de partidas das caixas da instituição, para conferir que a informação está chegando.",
+      operational: "Cada envio de partidas das caixas às quais você tem acesso: quando chegou, de qual caixa e se ficou associado a uma partida.",
+      personal: "Seus envios de partidas: quando chegaram e de qual caixa.",
     },
-    searchPlaceholder: "Filtrar por syncId, origem, baralho, dispositivo ou usuário",
-    rawOptions: { all: "Todas", withRaw: "Só com raw", withoutRaw: "Só sem raw" },
+    searchPlaceholder: "Buscar por caixa, baralho, usuário ou código de envio",
+    rawOptions: { all: "Todos os envios", withRaw: "Com dados completos", withoutRaw: "Com dados incompletos" },
     accessOptions: { all: "Todos os acessos", owned: "Meus dispositivos", institution: "Instituição visível", shared: "Compartilhadas", unresolved: "Sem associação resolvida" },
     clearCrossFilter: "Remover filtro cruzado",
     filteredDevice: (name) => `Dispositivo filtrado: ${name}`,
@@ -453,6 +453,7 @@ export function SyncsTable() {
       <SectionHeader
         eyebrow={isFamilyView ? t.eyebrow.family : isResearcherView ? t.eyebrow.researcher : canReadOperationalSyncs ? (isTeacherView ? t.eyebrow.teacher : isDirectorView ? t.eyebrow.director : isInstitutionAdminView ? t.eyebrow.institutionAdmin : t.eyebrow.default) : isTeacherView ? t.eyebrow.teacher : t.eyebrow.personal}
         title={t.title}
+        description={isFamilyView ? t.description.family : isResearcherView ? t.description.researcher : isTeacherView ? t.description.teacher : isDirectorView ? t.description.director : canReadOperationalSyncs ? t.description.operational : t.description.personal}
         actions={
           <div className="grid w-full gap-3 md:grid-cols-2 2xl:grid-cols-[minmax(0,1.45fr)_minmax(220px,0.8fr)_minmax(220px,0.8fr)]">
             <div className="relative min-w-0 md:col-span-2 2xl:col-span-1">
@@ -812,7 +813,7 @@ export function SyncsTable() {
                 </div>
 
                 <div>
-                  <p className="text-sm font-medium text-foreground">{isFamilyView ? "Detalle disponible" : isResearcherView ? "Payload raw disponible" : "Payload raw más reciente"}</p>
+                  <p className="text-sm font-medium text-foreground">{isFamilyView ? "Detalle disponible" : isResearcherView ? "Payload raw disponible" : "Datos recibidos"}</p>
                   <div className="mt-3 max-h-[360px] overflow-auto rounded-2xl bg-slate-950 p-4 text-xs text-slate-100">
                     <pre className="whitespace-pre-wrap">{JSON.stringify(selectedSync.rawPayload || {}, null, 2)}</pre>
                   </div>

@@ -26,8 +26,8 @@ describe("SyncNavigation", () => {
 
     render(<SyncNavigation />);
 
-    expect(screen.getByRole("link", { name: "Historial de syncs" })).toHaveAttribute("href", "/syncs");
-    expect(screen.getByRole("link", { name: "Sync por cable" })).toHaveAttribute("href", "/syncs/cable");
+    expect(screen.getByRole("link", { name: "Envíos recibidos" })).toHaveAttribute("href", "/syncs");
+    expect(screen.getByRole("link", { name: "Sincronizar por cable" })).toHaveAttribute("href", "/syncs/cable");
   });
 
   it("allows cable sync for researcher accounts", () => {
@@ -36,6 +36,6 @@ describe("SyncNavigation", () => {
 
     render(<SyncNavigation />);
 
-    expect(screen.getByRole("link", { name: "Sync por cable" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sincronizar por cable" })).toBeInTheDocument();
   });
 });
