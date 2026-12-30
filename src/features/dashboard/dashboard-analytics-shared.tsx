@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { ComponentType, ReactNode } from "react";
 import { useMemo, useState, useEffect, useRef } from "react";
-import { ArrowRight, Download } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2, Download } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ListPaginationControls, useListPagination } from "@/components/ui/list-pagination-controls";
 import { Badge } from "@/components/ui/badge";
@@ -774,6 +774,59 @@ export function DashboardModuleLinksCard({
             </div>
           </Link>
         ))}
+      </CardContent>
+    </Card>
+  );
+}
+
+/**
+ * "Para revisar": los avisos del panel quedan dentro de la página, en una tarjeta
+ * con acceso directo a la pantalla de cada tema, en lugar de saltar como avisos
+ * emergentes cada vez que se abre el dashboard.
+ */
+export function DashboardReviewList({
+  title,
+  items,
+  openLabel,
+}: {
+  title: string;
+  items: Array<{ key: string; tone: "success" | "error"; title: string; message: string; href: string }>;
+  openLabel: string;
+}) {
+  return (
+    <Card className={dashboardCardClassName}>
+      <CardHeader className="pb-2">
+        <CardTitle className="tracking-[-0.03em]">{title}</CardTitle>
+      </CardHeader>
+      <CardContent className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {items.map((item) => {
+          const Icon = item.tone === "error" ? AlertTriangle : CheckCircle2;
+          return (
+            <Link
+              key={item.key}
+              href={item.href}
+              className="group flex items-start gap-3 rounded-2xl border border-border/70 bg-background/70 p-4 transition-colors hover:border-primary/40 hover:bg-secondary/60"
+            >
+              <span
+                className={
+                  item.tone === "error"
+                    ? "mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#FFF3E0] text-[#B45309]"
+                    : "mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#E8F7EF] text-[#15803D]"
+                }
+              >
+                <Icon className="size-4" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-foreground">{item.title}</span>
+                <span className="mt-1 block text-sm leading-5 text-muted-foreground">{item.message}</span>
+                <span className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-primary">
+                  {openLabel}
+                  <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+                </span>
+              </span>
+            </Link>
+          );
+        })}
       </CardContent>
     </Card>
   );
