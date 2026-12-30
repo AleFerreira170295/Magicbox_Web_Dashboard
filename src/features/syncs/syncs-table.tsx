@@ -23,6 +23,7 @@ import { SyncNavigation } from "@/features/syncs/sync-navigation";
 import { useUsers } from "@/features/users/api";
 import { cn, formatDateTime, getErrorMessage } from "@/lib/utils";
 import { statTone } from "@/lib/stat-tone";
+import { useRevealOnChange } from "@/lib/use-reveal-on-change";
 
 const syncsMessages: Record<AppLanguage, {
   eyebrow: {
@@ -278,7 +279,11 @@ export function SyncsTable() {
   const [query, setQuery] = useState("");
   const [rawFilter, setRawFilter] = useState<"all" | "with-raw" | "without-raw">("all");
   const [accessFilter, setAccessFilter] = useState<"all" | "owned" | "institution" | "shared" | "unresolved">("all");
+  // Al cambiar un filtro, la pantalla baja a los resultados.
+  const resultsRef = useRevealOnChange<HTMLDivElement>([rawFilter, accessFilter]);
   const [selectedSyncId, setSelectedSyncId] = useState<string | null>(null);
+  // Al elegir un elemento, la pantalla baja a su detalle.
+  const detailRef = useRevealOnChange<HTMLDivElement>([selectedSyncId], Boolean(selectedSyncId));
   const linkedBleDeviceId = searchParams.get("bleDeviceId")?.trim() || "";
   const linkedDeviceId = searchParams.get("deviceId")?.trim() || "";
   const linkedDeviceName = searchParams.get("deviceName")?.trim() || "";
@@ -590,7 +595,7 @@ export function SyncsTable() {
       </div>
 
       <div className="grid gap-6 2xl:grid-cols-[minmax(0,1.35fr)_420px]">
-        <Card className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
+        <Card ref={resultsRef} className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
           <CardHeader>
             <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
               <div>
@@ -692,7 +697,7 @@ export function SyncsTable() {
           </CardContent>
         </Card>
 
-        <Card className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
+        <Card ref={detailRef} className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
           <CardHeader>
             <CardTitle>{isFamilyView ? "Resumen de sincronización" : isResearcherView ? "Detalle de evidencia" : isTeacherView ? "Detalle para aula" : isDirectorView ? "Detalle de seguimiento" : "Detalle de sync"}</CardTitle>
           </CardHeader>
