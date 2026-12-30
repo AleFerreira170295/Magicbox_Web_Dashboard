@@ -111,7 +111,7 @@ describe("TeacherDashboard", () => {
   it("renders an analytical teacher dashboard focused on activity and alerts", () => {
     renderDashboard();
 
-    expect(screen.getByText("Dashboard analítico del aula")).toBeInTheDocument();
+    expect(screen.getByText("Tu aula")).toBeInTheDocument();
     expect(screen.getByText(/Turnos jugados/i)).toBeInTheDocument();
     expect(screen.getByText(/Mazos más usados/i)).toBeInTheDocument();
     expect(screen.getByText(/Usuarios por rol/i)).toBeInTheDocument();

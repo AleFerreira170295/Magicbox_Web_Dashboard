@@ -35,6 +35,7 @@ import { useProfilesOverview } from "@/features/profiles/api";
 import { useSyncSessions } from "@/features/syncs/api";
 import { useUsers } from "@/features/users/api";
 import { formatDurationSeconds, getErrorMessage } from "@/lib/utils";
+import { RoleHomeOverview } from "@/features/dashboard/role-home";
 
 const familyDashboardMessages: Record<AppLanguage, {
   header: { eyebrow: string; title: (name: string) => string; description: string };
@@ -43,19 +44,19 @@ const familyDashboardMessages: Record<AppLanguage, {
   error: (message: string) => string;
 }> = {
   es: {
-    header: { eyebrow: "Familia", title: (name) => `Dashboard de seguimiento para ${name}`, description: "Esta home mantiene una lectura analítica y simple: actividad, recursos, tiempos y contenidos usados, sin ruido técnico." },
+    header: { eyebrow: "Familia", title: (name) => `Hola, ${name}`, description: "Así viene el juego en casa: cuánto juegan, qué conviene practicar y las guías para seguir." },
     metrics: { games: "Partidas", turns: "Turnos", success: "Acierto general", turnTime: "Tiempo por turno", devices: "Dispositivos", users: "Usuarios", profiles: "Perfiles", gamesHint: "Actividad reciente del grupo familiar.", turnsHint: "Interacciones registradas dentro de esas partidas.", successHint: "Porcentaje agregado de respuestas correctas en la actividad registrada.", turnTimeHint: "Ritmo promedio de juego en la actividad registrada.", devicesHint: "Equipos asociados a la cuenta.", usersHint: "Personas asociadas a la cuenta.", profilesHint: "Perfiles incorporados al seguimiento familiar." },
     charts: { activity: "Actividad reciente", activityDesc: "Partidas y turnos por fecha para ver si hubo movimiento reciente o días más tranquilos.", decks: "Mazos usados", decksDesc: "Qué tipos de contenido aparecen más en la actividad registrada.", usersByRole: "Usuarios por rol", usersByRoleDesc: "Distribución simple de las personas asociadas al grupo familiar.", profileState: "Estado de perfiles", profileStateDesc: "Perfiles activos, con binding y con sesiones para leer rápidamente qué tan conectada está la experiencia.", profileAge: "Perfiles por categoría", profileAgeDesc: "Cohortes por categoría para entender si la experiencia actual se concentra en algún tramo específico.", profileRecency: "Recencia de perfiles", profileRecencyDesc: "Última sesión por perfil para ver rápidamente quién viene activo y quién quedó más quieto.", resources: "Recursos principales", resourcesDesc: "Balance simple entre personas y dispositivos asociados a la cuenta.", userRecency: "Recencia de usuarios", userRecencyDesc: "Lectura suave de accesos recientes para detectar si el entorno viene activo o con señales más frías.", summary: "Resumen rápido", summaryDesc: "Lectura amable de los tres frentes más importantes de tu cuenta." },
     error: (message) => `No pude cargar una parte del dashboard family: ${message}`,
   },
   en: {
-    header: { eyebrow: "Family", title: (name) => `Follow-up dashboard for ${name}`, description: "This home keeps an analytical but simple reading: activity, resources, timing, and used content, without technical noise." },
+    header: { eyebrow: "Family", title: (name) => `Hi, ${name}`, description: "How play is going at home: how much they play, what to practice, and guides to keep going." },
     metrics: { games: "Games", turns: "Turns", success: "Overall success", turnTime: "Turn time", devices: "Devices", users: "Users", profiles: "Profiles", gamesHint: "Recent activity for the family group.", turnsHint: "Interactions recorded inside those games.", successHint: "Aggregate percentage of correct answers in recorded activity.", turnTimeHint: "Average pace of play in recorded activity.", devicesHint: "Devices linked to the account.", usersHint: "People linked to the account.", profilesHint: "Profiles included in family follow-up." },
     charts: { activity: "Recent activity", activityDesc: "Games and turns by date to see whether there was recent movement or quieter days.", decks: "Used decks", decksDesc: "Which kinds of content appear most in the recorded activity.", usersByRole: "Users by role", usersByRoleDesc: "Simple distribution of the people linked to the family group.", profileState: "Profile state", profileStateDesc: "Active profiles, with bindings and sessions, to quickly read how connected the experience is.", profileAge: "Profiles by category", profileAgeDesc: "Cohorts by category to understand whether the current experience concentrates on a specific segment.", profileRecency: "Profile recency", profileRecencyDesc: "Latest session by profile to quickly see who is active and who has gone quieter.", resources: "Main resources", resourcesDesc: "Simple balance between people and devices linked to the account.", userRecency: "User recency", userRecencyDesc: "Gentle read of recent access to detect whether the environment is active or colder.", summary: "Quick summary", summaryDesc: "Friendly read of the three most important fronts in your account." },
     error: (message) => `I couldn't load part of the family dashboard: ${message}`,
   },
   pt: {
-    header: { eyebrow: "Família", title: (name) => `Dashboard de acompanhamento para ${name}`, description: "Esta home mantém uma leitura analítica e simples: atividade, recursos, tempos e conteúdos usados, sem ruído técnico." },
+    header: { eyebrow: "Família", title: (name) => `Olá, ${name}`, description: "Como vai o jogo em casa: quanto jogam, o que convém praticar e os guias para seguir." },
     metrics: { games: "Partidas", turns: "Turnos", success: "Acerto geral", turnTime: "Tempo por turno", devices: "Dispositivos", users: "Usuários", profiles: "Perfis", gamesHint: "Atividade recente do grupo familiar.", turnsHint: "Interações registradas dentro dessas partidas.", successHint: "Percentual agregado de respostas corretas na atividade registrada.", turnTimeHint: "Ritmo médio de jogo na atividade registrada.", devicesHint: "Equipamentos associados à conta.", usersHint: "Pessoas associadas à conta.", profilesHint: "Perfis incorporados ao acompanhamento familiar." },
     charts: { activity: "Atividade recente", activityDesc: "Partidas e turnos por data para ver se houve movimento recente ou dias mais tranquilos.", decks: "Baralhos usados", decksDesc: "Que tipos de conteúdo aparecem mais na atividade registrada.", usersByRole: "Usuários por papel", usersByRoleDesc: "Distribuição simples das pessoas associadas ao grupo familiar.", profileState: "Estado dos perfis", profileStateDesc: "Perfis ativos, com binding e com sessões para ler rapidamente quão conectada está a experiência.", profileAge: "Perfis por categoria", profileAgeDesc: "Coortes por categoria para entender se a experiência atual se concentra em algum trecho específico.", profileRecency: "Recência de perfis", profileRecencyDesc: "Última sessão por perfil para ver rapidamente quem vem ativo e quem ficou mais quieto.", resources: "Recursos principais", resourcesDesc: "Equilíbrio simples entre pessoas e dispositivos associados à conta.", userRecency: "Recência de usuários", userRecencyDesc: "Leitura suave de acessos recentes para detectar se o ambiente vem ativo ou com sinais mais frios.", summary: "Resumo rápido", summaryDesc: "Leitura amigável das três frentes mais importantes da sua conta." },
     error: (message) => `Não consegui carregar parte do dashboard family: ${message}`,
@@ -541,9 +542,21 @@ export function FamilyDashboard() {
     <div className="space-y-8">
       <SectionHeader
         eyebrow={t.header.eyebrow}
-        title={t.header.title(user?.fullName || (language === "en" ? "family" : language === "pt" ? "família" : "familia"))}
+        title={t.header.title((user?.fullName || "").trim().split(/\s+/)[0] || (language === "en" ? "family" : language === "pt" ? "família" : "familia"))}
         description={t.header.description}
       />
+
+      <RoleHomeOverview
+        role="family"
+        games={games}
+        syncs={syncs}
+        devicesCount={devices.length}
+        profilesCount={profiles.length}
+        isLoading={gamesQuery.isLoading || syncsQuery.isLoading || devicesQuery.isLoading}
+        userId={user?.id}
+      />
+
+      <h2 className="pt-2 text-xl font-bold tracking-[-0.02em] text-foreground">{language === "en" ? "All the data" : language === "pt" ? "Todos os dados" : "Todos los datos"}</h2>
 
       {detailPanel ? (
         <DashboardDetailPanel
