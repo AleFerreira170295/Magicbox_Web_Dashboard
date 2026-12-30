@@ -27,6 +27,7 @@ import { useLanguage, type AppLanguage } from "@/features/i18n/i18n-context";
 import { useInstitutions } from "@/features/institutions/api";
 import { useUsers } from "@/features/users/api";
 import { cn, getErrorMessage } from "@/lib/utils";
+import { statTone } from "@/lib/stat-tone";
 
 const permissionsMessages: Record<AppLanguage, {
   header: {
@@ -179,7 +180,7 @@ function SummaryCard({
   icon: ComponentType<{ className?: string }>;
 }) {
   return (
-    <Card className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
+    <Card data-mb-stat={statTone(Icon)} className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
       <CardContent className="p-5">
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -187,7 +188,7 @@ function SummaryCard({
             <p className="mt-2 text-3xl font-semibold tracking-tight text-foreground">{value}</p>
             {hint ? <p className="mt-2 text-sm leading-6 text-muted-foreground">{hint}</p> : null}
           </div>
-          <div className="rounded-2xl bg-primary/12 p-3 text-primary">
+          <div data-mb-stat-icon className="rounded-2xl bg-primary/12 p-3 text-primary">
             <Icon className="size-5" />
           </div>
         </div>
