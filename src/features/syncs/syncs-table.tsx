@@ -24,6 +24,7 @@ import { useUsers } from "@/features/users/api";
 import { cn, formatDateTime, getErrorMessage } from "@/lib/utils";
 import { statTone } from "@/lib/stat-tone";
 import { useRevealOnChange } from "@/lib/use-reveal-on-change";
+import { ListEmptyState } from "@/components/list-empty-state";
 
 const syncsMessages: Record<AppLanguage, {
   eyebrow: {
@@ -639,8 +640,12 @@ export function SyncsTable() {
                 <TableBody>
                   {filtered.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={isFamilyView ? 6 : 8} className="py-10 text-center text-sm text-muted-foreground">
-                        No hay sincronizaciones para mostrar.
+                      <TableCell colSpan={isFamilyView ? 6 : 8} className="p-0">
+                        <ListEmptyState
+                          screen="syncs"
+                          filtered={syncRows.length > 0}
+                          onClearFilters={() => { setQuery(""); setRawFilter("all"); setAccessFilter("all"); }}
+                        />
                       </TableCell>
                     </TableRow>
                   ) : (
