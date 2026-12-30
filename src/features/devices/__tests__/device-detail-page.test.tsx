@@ -295,7 +295,7 @@ describe("DeviceDetailPage", () => {
       "href",
       "/games?bleDeviceId=device-1&deviceId=mb-1&deviceName=MagicBox+Aula+1",
     );
-    expect(screen.getByRole("link", { name: /Ver syncs del dispositivo/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Ver envíos de esta caja/i })).toHaveAttribute(
       "href",
       "/syncs?bleDeviceId=device-1&deviceId=mb-1&deviceName=MagicBox+Aula+1",
     );
