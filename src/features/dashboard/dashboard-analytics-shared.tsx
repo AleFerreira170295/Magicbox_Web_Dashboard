@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { ComponentType, ReactNode } from "react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect, useRef } from "react";
 import { ArrowRight, Download } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ListPaginationControls, useListPagination } from "@/components/ui/list-pagination-controls";
@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLanguage, type AppLanguage } from "@/features/i18n/i18n-context";
 import { statTone } from "@/lib/stat-tone";
+import { revealElement } from "@/lib/use-reveal-on-change";
 
 export type DashboardDetailRow = {
   label: string;
@@ -675,9 +676,15 @@ export function DashboardDetailPanel({
   const shared = dashboardSharedMessages[language];
   const pagination = useListPagination(rows);
   const visibleRows = rows.length > 0 ? pagination.paginatedItems : [];
+  // El panel aparece al tocar un indicador o un gráfico: la pantalla baja hasta él
+  // al abrirse y cada vez que cambia lo que muestra.
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    revealElement(panelRef.current);
+  }, [title, activeFilterLabel]);
 
   return (
-    <Card className={dashboardCardClassName}>
+    <Card ref={panelRef} className={dashboardCardClassName}>
       <CardHeader className="space-y-3 pb-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
