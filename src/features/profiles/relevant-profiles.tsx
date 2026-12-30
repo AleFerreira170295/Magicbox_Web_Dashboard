@@ -27,6 +27,7 @@ import { deleteStudent, useStudents } from "@/features/students/api";
 import { cn, formatDateTime, getErrorMessage } from "@/lib/utils";
 import { statTone } from "@/lib/stat-tone";
 import { useRevealOnChange } from "@/lib/use-reveal-on-change";
+import { ListEmptyState } from "@/components/list-empty-state";
 
 type ProfilesFocusFilter = "all" | "no_avatar" | "no_cards" | "no_sessions" | "no_owner" | "institution_linked";
 type RelevantEntityKind = "home-profile" | "student";
@@ -637,10 +638,12 @@ export function RelevantProfiles() {
                 <TableBody>
                   {filtered.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={7} className="py-10 text-center text-sm text-muted-foreground">
-                        {isInstitutionScopedView
-                          ? "No hay perfiles ni estudiantes dentro de la institución actual."
-                          : "No hay perfiles ni estudiantes para mostrar."}
+                      <TableCell colSpan={7} className="p-0">
+                        <ListEmptyState
+                          screen="profiles"
+                          filtered={entities.length > 0}
+                          onClearFilters={() => { setQuery(""); setFocusFilter("all"); setActivityFilter("all"); }}
+                        />
                       </TableCell>
                     </TableRow>
                   ) : (

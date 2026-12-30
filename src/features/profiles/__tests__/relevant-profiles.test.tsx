@@ -270,7 +270,7 @@ describe("RelevantProfiles", () => {
     expect(screen.getAllByText("Admin. institucional")[0]).toBeInTheDocument();
     expect(screen.getByText(/Vista institucional para Colegio Norte/i)).toBeInTheDocument();
     expect(screen.queryByText(/Contexto de vista/i)).not.toBeInTheDocument();
-    expect(screen.getByText(/No hay perfiles ni estudiantes dentro de la institución actual/i)).toBeInTheDocument();
+    expect(screen.getByText(/Todavía no hay perfiles de jugadores/i)).toBeInTheDocument();
     expect(screen.getAllByRole("combobox")[0]).toBeDisabled();
   });
 
