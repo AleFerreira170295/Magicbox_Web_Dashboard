@@ -34,7 +34,7 @@ const healthMessages: Record<AppLanguage, {
   syncs: { title: string; description: string; origin: string; device: string; synced: string; empty: string; unknown: string; available: string; pending: string };
 }> = {
   es: {
-    header: { eyebrow: "Salud global", title: "Salud del sistema", description: "Combina el health técnico real del backend con señales operativas globales para detectar rápido qué conviene revisar primero." },
+    header: { eyebrow: "Salud global", title: "Salud del sistema", description: "Si el servidor está funcionando y qué conviene revisar primero en cajas, envíos e instituciones." },
     cards: { devicesWithoutStatus: "Dispositivos sin estado", syncsWithRaw: "Syncs con raw" },
     error: (message) => `No pude cargar una parte de la salud operativa: ${message}`,
     checks: { title: "Checks técnicos", description: "Estado real de readiness para base de datos, configuración y dependencias externas.", empty: "No hay checks técnicos para mostrar.", noMessage: "Sin mensaje", unknown: "unknown" },
@@ -49,7 +49,7 @@ const healthMessages: Record<AppLanguage, {
     syncs: { title: "Syncs recientes", description: "Trazabilidad rápida sobre sesiones sincronizadas visibles en el dashboard.", origin: "Origen", device: "Dispositivo", synced: "Sincronizado", empty: "No hay sincronizaciones para mostrar.", unknown: "desconocido", available: "disponible", pending: "pendiente" },
   },
   en: {
-    header: { eyebrow: "Global health", title: "System health", description: "Combines real backend technical health with global operational signals to quickly identify what should be reviewed first." },
+    header: { eyebrow: "Global health", title: "System health", description: "Whether the server is working and what to review first across boxes, uploads, and institutions." },
     cards: { devicesWithoutStatus: "Devices without status", syncsWithRaw: "Syncs with raw" },
     error: (message) => `I couldn't load part of operational health: ${message}`,
     checks: { title: "Technical checks", description: "Real readiness state for database, configuration, and external dependencies.", empty: "There are no technical checks to show.", noMessage: "No message", unknown: "unknown" },
@@ -64,7 +64,7 @@ const healthMessages: Record<AppLanguage, {
     syncs: { title: "Recent syncs", description: "Quick traceability for synchronized sessions visible in the dashboard.", origin: "Source", device: "Device", synced: "Synced", empty: "There are no syncs to show.", unknown: "unknown", available: "available", pending: "pending" },
   },
   pt: {
-    header: { eyebrow: "Saúde global", title: "Saúde do sistema", description: "Combina o health técnico real do backend com sinais operacionais globais para detectar rapidamente o que convém revisar primeiro." },
+    header: { eyebrow: "Saúde global", title: "Saúde do sistema", description: "Se o servidor está funcionando e o que convém revisar primeiro em caixas, envios e instituições." },
     cards: { devicesWithoutStatus: "Dispositivos sem estado", syncsWithRaw: "Syncs com raw" },
     error: (message) => `Não consegui carregar parte da saúde operacional: ${message}`,
     checks: { title: "Checks técnicos", description: "Estado real de readiness para banco de dados, configuração e dependências externas.", empty: "Não há checks técnicos para mostrar.", noMessage: "Sem mensagem", unknown: "unknown" },

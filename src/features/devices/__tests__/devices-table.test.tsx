@@ -481,7 +481,7 @@ describe("DevicesTable", () => {
 
     renderDevicesTable();
 
-    expect(screen.getByText("Teacher")).toBeInTheDocument();
+    expect(screen.getByText("Docente")).toBeInTheDocument();
     expect(screen.queryAllByText(/mis dispositivos/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/Con actividad/i)).toBeInTheDocument();
 
@@ -537,7 +537,7 @@ describe("DevicesTable", () => {
 
     renderDevicesTable();
 
-    expect(screen.getByText("Director")).toBeInTheDocument();
+    expect(screen.getByText("Dirección")).toBeInTheDocument();
     expect(screen.getAllByText(/Sin responsable/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Conviene revisar/i).length).toBeGreaterThan(0);
 
