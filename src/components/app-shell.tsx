@@ -33,6 +33,7 @@ import type { AppRole } from "@/features/auth/types";
 import { completeTutorial, hasCompletedTutorial } from "@/features/tutorial/storage";
 import { WebOnboardingTour } from "@/features/tutorial/web-onboarding-tour";
 import { HelpButton, useHelpCopy } from "@/features/help/help-components";
+import { HelpAssistant } from "@/features/help/help-assistant";
 import { HELP_CENTER_PATH } from "@/features/help/guides";
 import { cn } from "@/lib/utils";
 
@@ -377,6 +378,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </header>
 
             <main className="container-shell min-w-0 flex-1 py-6 lg:py-8">{children}</main>
+            <HelpAssistant />
           </div>
         </div>
       </div>

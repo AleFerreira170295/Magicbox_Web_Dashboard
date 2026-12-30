@@ -9,8 +9,10 @@ import { useAuth } from "@/features/auth/auth-context";
 import { useLanguage, type AppLanguage } from "@/features/i18n/i18n-context";
 import { LanguageSwitcher } from "@/features/i18n/language-switcher";
 import { cn } from "@/lib/utils";
+import { HelpAssistant } from "@/features/help/help-assistant";
 import {
   HELP_CENTER_PATH,
+  SUPPORT_EMAIL,
   audienceForRoles,
   audienceLabels,
   findGuide,
@@ -35,7 +37,7 @@ const copy: Record<AppLanguage, {
     all: "Todas", noResults: "No encontramos guías con esa búsqueda. Probá con otra palabra o escribinos.",
     videoSoon: "Video en preparación", minutes: (n) => `${n} min`, steps: "Paso a paso", back: "Volver al Centro de ayuda",
     related: "Otras guías", contact: "¿No encontraste lo que buscabas?",
-    contactText: "Escribinos por WhatsApp o por correo y te ayudamos.",
+    contactText: "Escribinos a hello@magicbox.education y te ayudamos.",
     heroTitle: "Centro de ayuda MagicBox", heroText: "Guías y videos cortos para empezar, jugar y gestionar tus cajas.",
     signIn: "Ingresar", goToPlatform: "Ir a la plataforma", close: "Cerrar", guideCount: (n) => `${n} guía${n === 1 ? "" : "s"}`,
     forWho: "Para",
@@ -47,7 +49,7 @@ const copy: Record<AppLanguage, {
     all: "All", noResults: "No guides match that search. Try another word or contact us.",
     videoSoon: "Video coming soon", minutes: (n) => `${n} min`, steps: "Step by step", back: "Back to the Help center",
     related: "More guides", contact: "Didn't find what you were looking for?",
-    contactText: "Message us on WhatsApp or by email and we'll help.",
+    contactText: "Email us at hello@magicbox.education and we'll help.",
     heroTitle: "MagicBox Help center", heroText: "Short guides and videos to get started, play, and manage your boxes.",
     signIn: "Sign in", goToPlatform: "Go to the platform", close: "Close", guideCount: (n) => `${n} guide${n === 1 ? "" : "s"}`,
     forWho: "For",
@@ -59,7 +61,7 @@ const copy: Record<AppLanguage, {
     all: "Todos", noResults: "Não encontramos guias com essa busca. Tente outra palavra ou fale conosco.",
     videoSoon: "Vídeo em preparação", minutes: (n) => `${n} min`, steps: "Passo a passo", back: "Voltar à Central de ajuda",
     related: "Outros guias", contact: "Não encontrou o que procurava?",
-    contactText: "Fale conosco pelo WhatsApp ou por e-mail e ajudamos você.",
+    contactText: "Escreva para hello@magicbox.education e ajudamos você.",
     heroTitle: "Central de ajuda MagicBox", heroText: "Guias e vídeos curtos para começar, jogar e gerenciar suas caixas.",
     signIn: "Entrar", goToPlatform: "Ir para a plataforma", close: "Fechar", guideCount: (n) => `${n} guia${n === 1 ? "" : "s"}`,
     forWho: "Para",
@@ -262,14 +264,6 @@ function PublicHeader() {
   );
 }
 
-/**
- * Contacto de soporte. Se configura con NEXT_PUBLIC_SUPPORT_EMAIL y
- * NEXT_PUBLIC_SUPPORT_WHATSAPP (número con código de país, solo dígitos).
- * Sin configurar, la tarjeta muestra el texto sin botones.
- */
-const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "";
-const SUPPORT_WHATSAPP = (process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP || "").replace(/\D/g, "");
-
 function ContactCard() {
   const { h } = useHelpCopy();
   return (
@@ -278,20 +272,9 @@ function ContactCard() {
         <p className="text-base font-bold text-foreground">{h.contact}</p>
         <p className="mt-1 text-sm text-muted-foreground">{h.contactText}</p>
       </div>
-      {SUPPORT_WHATSAPP || SUPPORT_EMAIL ? (
-        <div className="flex flex-wrap gap-2">
-          {SUPPORT_WHATSAPP ? (
-            <a href={`https://wa.me/${SUPPORT_WHATSAPP}`} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--mb-mint)] px-4 text-sm font-semibold text-white hover:opacity-90">
-              WhatsApp
-            </a>
-          ) : null}
-          {SUPPORT_EMAIL ? (
-            <a href={`mailto:${SUPPORT_EMAIL}`} className="inline-flex h-10 items-center gap-2 rounded-xl border border-border px-4 text-sm font-semibold text-foreground hover:bg-secondary hover:text-primary">
-              <LifeBuoy className="size-4 text-primary" /> {SUPPORT_EMAIL}
-            </a>
-          ) : null}
-        </div>
-      ) : null}
+      <a href={`mailto:${SUPPORT_EMAIL}`} className="inline-flex h-10 items-center gap-2 rounded-xl border border-border px-4 text-sm font-semibold text-foreground hover:bg-secondary hover:text-primary">
+        <LifeBuoy className="size-4 text-primary" /> {SUPPORT_EMAIL}
+      </a>
     </div>
   );
 }
@@ -381,6 +364,7 @@ export function HelpCenter() {
 
         <ContactCard />
       </main>
+      <HelpAssistant />
     </div>
   );
 }
@@ -451,6 +435,7 @@ export function HelpGuidePage({ slug }: { slug: string }) {
         )}
         <ContactCard />
       </main>
+      <HelpAssistant />
     </div>
   );
 }
