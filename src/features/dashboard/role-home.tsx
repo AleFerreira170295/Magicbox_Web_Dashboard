@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowRight, CalendarDays, CheckCircle2, Circle, Gamepad2, RefreshCw, Target, X } from "lucide-react";
+import { ArrowRight, CalendarDays, CheckCircle2, Circle, Gamepad2, RefreshCw, Smartphone, Target, X } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLanguage, type AppLanguage } from "@/features/i18n/i18n-context";
@@ -10,6 +10,8 @@ import { GuideLink } from "@/features/help/help-components";
 import { HELP_CENTER_PATH } from "@/features/help/guides";
 import type { GameRecord } from "@/features/games/types";
 import {
+  idleBoxes,
+  type IdleBox,
   answerAccuracy,
   cardsToPractice,
   deckPerformance,
@@ -20,7 +22,7 @@ import {
   relativeDays,
 } from "@/features/dashboard/home-insights";
 
-export type HomeRole = "family" | "teacher";
+export type HomeRole = "family" | "teacher" | "institution";
 
 type SyncLike = { syncedAt?: string | null; capturedAt?: string | null; endedAt?: string | null };
 
@@ -33,6 +35,7 @@ const text: Record<AppLanguage, {
   practice: string; practiceHint: string; practiceEmpty: string; card: string; errors: (n: number, of: number) => string;
   decks: string; decksHint: string; decksEmpty: string; best: string; hardest: string;
   quiet: string; quietHint: string; quietEmpty: string; lastPlayed: (when: string) => string;
+  boxesActive: string; boxesActiveHint: string; idleBoxes: string; idleBoxesHint: string; idleBoxesEmpty: string; noOwner: string; neverPlayed: string;
   guidesTitle: string; guidesHint: string; allGuides: string;
 }> = {
   es: {
@@ -50,9 +53,15 @@ const text: Record<AppLanguage, {
         { label: "Jugá la primera partida con el grupo", href: "/games", guide: "primera-partida" },
         { label: "Sincronizá las partidas", href: "/syncs", guide: "sincronizar-partidas" },
       ],
+      institution: [
+        { label: "Completá los datos de la institución", href: "/institutions", guide: "uso-institucion" },
+        { label: "Dá de alta a los docentes", href: "/users", guide: "alta-docentes-roles" },
+        { label: "Asigná cada caja a un responsable", href: "/devices", guide: "asignar-cajas" },
+        { label: "Recibí la primera partida", href: "/games", guide: "sincronizar-partidas" },
+      ],
     },
-    games: { family: "Partidas este mes", teacher: "Partidas esta semana" },
-    gamesHint: { family: "Últimos 30 días.", teacher: "Últimos 7 días, todos tus grupos." },
+    games: { family: "Partidas este mes", teacher: "Partidas esta semana", institution: "Partidas este mes" },
+    gamesHint: { family: "Últimos 30 días.", teacher: "Últimos 7 días, todos tus grupos.", institution: "Últimos 30 días, toda la institución." },
     playDays: "Días con juego", playDaysHint: "En las últimas dos semanas.",
     accuracy: "Respuestas correctas", accuracyHint: (c, t) => `${c} de ${t} en los últimos 30 días.`, noAnswers: "Sin respuestas todavía.",
     lastSync: "Último envío de la caja", lastSyncHint: "Sincronizá después de jugar para ver todo al día.", neverSynced: "Nunca", syncNow: "Sincronizar",
@@ -62,6 +71,8 @@ const text: Record<AppLanguage, {
     best: "Mejor", hardest: "Más difícil",
     quiet: "Alumnos sin jugar", quietHint: "Jugaron en los últimos dos meses, pero no en las últimas dos semanas.",
     quietEmpty: "Todos los alumnos jugaron en las últimas dos semanas.", lastPlayed: (when) => `Última partida ${when}`,
+    boxesActive: "Cajas con juego", boxesActiveHint: "Jugaron en las últimas dos semanas.",
+    idleBoxes: "Cajas sin partidas", idleBoxesHint: "Sin partidas en las últimas dos semanas.", idleBoxesEmpty: "Todas las cajas tuvieron partidas en las últimas dos semanas.", noOwner: "Sin responsable", neverPlayed: "Nunca jugó",
     guidesTitle: "Guías para empezar", guidesHint: "Videos y pasos cortos.", allGuides: "Ir al Centro de ayuda",
   },
   en: {
@@ -79,9 +90,15 @@ const text: Record<AppLanguage, {
         { label: "Play the first game with the class", href: "/games", guide: "primera-partida" },
         { label: "Sync the games", href: "/syncs", guide: "sincronizar-partidas" },
       ],
+      institution: [
+        { label: "Complete the institution's details", href: "/institutions", guide: "uso-institucion" },
+        { label: "Add your teachers", href: "/users", guide: "alta-docentes-roles" },
+        { label: "Assign each box to someone", href: "/devices", guide: "asignar-cajas" },
+        { label: "Receive the first game", href: "/games", guide: "sincronizar-partidas" },
+      ],
     },
-    games: { family: "Games this month", teacher: "Games this week" },
-    gamesHint: { family: "Last 30 days.", teacher: "Last 7 days, all your groups." },
+    games: { family: "Games this month", teacher: "Games this week", institution: "Games this month" },
+    gamesHint: { family: "Last 30 days.", teacher: "Last 7 days, all your groups.", institution: "Last 30 days, whole institution." },
     playDays: "Days with play", playDaysHint: "In the last two weeks.",
     accuracy: "Correct answers", accuracyHint: (c, t) => `${c} of ${t} in the last 30 days.`, noAnswers: "No answers yet.",
     lastSync: "Last box upload", lastSyncHint: "Sync after playing to keep everything up to date.", neverSynced: "Never", syncNow: "Sync",
@@ -91,6 +108,8 @@ const text: Record<AppLanguage, {
     best: "Best", hardest: "Hardest",
     quiet: "Students not playing", quietHint: "Played in the last two months, but not in the last two weeks.",
     quietEmpty: "Every student played in the last two weeks.", lastPlayed: (when) => `Last game ${when}`,
+    boxesActive: "Boxes in use", boxesActiveHint: "Played in the last two weeks.",
+    idleBoxes: "Boxes without games", idleBoxesHint: "No games in the last two weeks.", idleBoxesEmpty: "Every box had games in the last two weeks.", noOwner: "No responsible person", neverPlayed: "Never played",
     guidesTitle: "Guides to get started", guidesHint: "Short videos and steps.", allGuides: "Go to the Help center",
   },
   pt: {
@@ -108,9 +127,15 @@ const text: Record<AppLanguage, {
         { label: "Jogue a primeira partida com a turma", href: "/games", guide: "primera-partida" },
         { label: "Sincronize as partidas", href: "/syncs", guide: "sincronizar-partidas" },
       ],
+      institution: [
+        { label: "Complete os dados da instituição", href: "/institutions", guide: "uso-institucion" },
+        { label: "Cadastre os docentes", href: "/users", guide: "alta-docentes-roles" },
+        { label: "Atribua cada caixa a um responsável", href: "/devices", guide: "asignar-cajas" },
+        { label: "Receba a primeira partida", href: "/games", guide: "sincronizar-partidas" },
+      ],
     },
-    games: { family: "Partidas este mês", teacher: "Partidas esta semana" },
-    gamesHint: { family: "Últimos 30 dias.", teacher: "Últimos 7 dias, todas as suas turmas." },
+    games: { family: "Partidas este mês", teacher: "Partidas esta semana", institution: "Partidas este mês" },
+    gamesHint: { family: "Últimos 30 dias.", teacher: "Últimos 7 dias, todas as suas turmas.", institution: "Últimos 30 dias, toda a instituição." },
     playDays: "Dias com jogo", playDaysHint: "Nas últimas duas semanas.",
     accuracy: "Respostas corretas", accuracyHint: (c, t) => `${c} de ${t} nos últimos 30 dias.`, noAnswers: "Ainda sem respostas.",
     lastSync: "Último envio da caixa", lastSyncHint: "Sincronize depois de jogar para ver tudo em dia.", neverSynced: "Nunca", syncNow: "Sincronizar",
@@ -120,6 +145,8 @@ const text: Record<AppLanguage, {
     best: "Melhor", hardest: "Mais difícil",
     quiet: "Alunos sem jogar", quietHint: "Jogaram nos últimos dois meses, mas não nas últimas duas semanas.",
     quietEmpty: "Todos os alunos jogaram nas últimas duas semanas.", lastPlayed: (when) => `Última partida ${when}`,
+    boxesActive: "Caixas em uso", boxesActiveHint: "Jogaram nas últimas duas semanas.",
+    idleBoxes: "Caixas sem partidas", idleBoxesHint: "Sem partidas nas últimas duas semanas.", idleBoxesEmpty: "Todas as caixas tiveram partidas nas últimas duas semanas.", noOwner: "Sem responsável", neverPlayed: "Nunca jogou",
     guidesTitle: "Guias para começar", guidesHint: "Vídeos e passos curtos.", allGuides: "Ir para a Central de ajuda",
   },
 };
@@ -127,6 +154,7 @@ const text: Record<AppLanguage, {
 const guidesByRole: Record<HomeRole, string[]> = {
   family: ["primera-partida", "modos-de-juego", "leer-resultados"],
   teacher: ["crear-grupo-alumnos", "sincronizar-partidas", "leer-resultados"],
+  institution: ["alta-docentes-roles", "asignar-cajas", "uso-institucion"],
 };
 
 function storageKey(userId: string | null | undefined) {
@@ -218,9 +246,13 @@ function StatCard({ tone, icon: Icon, label, value, hint, action }: {
  * que responden «¿cómo venimos?», qué practicar y las guías del rol.
  */
 export function RoleHomeOverview({
-  role, games, syncs, devicesCount, profilesCount, isLoading, userId,
+  role, games, syncs, devicesCount, profilesCount, isLoading, userId, devices = [], teachersCount = 0, institutionsComplete = false,
 }: {
   role: HomeRole;
+  /** Solo institución: cajas para ver cuáles no tienen partidas. */
+  devices?: Array<{ id: string; name: string; ownerUserId?: string | null; ownerUserName?: string | null }>;
+  teachersCount?: number;
+  institutionsComplete?: boolean;
   games: GameRecord[];
   syncs: SyncLike[];
   devicesCount: number;
@@ -242,10 +274,11 @@ export function RoleHomeOverview({
       practice: cardsToPractice(games, { now }),
       decks: deckPerformance(games, { now }),
       quiet: role === "teacher" ? quietPlayers(games, { now }) : [],
+      idle: role === "institution" ? idleBoxes(games, devices, 14, now) : { active: 0, idle: [] as IdleBox[] },
     };
     // `now` cambia en cada render; los cálculos dependen de los datos.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [games, syncs, role]);
+  }, [games, syncs, role, devices]);
 
   if (isLoading) {
     return (
@@ -255,7 +288,9 @@ export function RoleHomeOverview({
     );
   }
 
-  const steps = [devicesCount > 0, profilesCount > 0, games.length > 0, syncs.length > 0];
+  const steps = role === "institution"
+    ? [institutionsComplete, teachersCount > 0, devices.some((device) => device.ownerUserId), games.length > 0]
+    : [devicesCount > 0, profilesCount > 0, games.length > 0, syncs.length > 0];
   const bestDeck = insights.decks[0];
   const hardestDeck = insights.decks.length > 1 ? insights.decks[insights.decks.length - 1] : null;
 
@@ -265,7 +300,11 @@ export function RoleHomeOverview({
 
       <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(220px,1fr))]">
         <StatCard tone="sky" icon={Gamepad2} label={t.games[role]} value={String(insights.games)} hint={t.gamesHint[role]} />
-        <StatCard tone="mint" icon={CalendarDays} label={t.playDays} value={`${insights.playDays} / 14`} hint={t.playDaysHint} />
+        {role === "institution" ? (
+          <StatCard tone="mint" icon={Smartphone} label={t.boxesActive} value={`${insights.idle.active} / ${devices.length}`} hint={t.boxesActiveHint} />
+        ) : (
+          <StatCard tone="mint" icon={CalendarDays} label={t.playDays} value={`${insights.playDays} / 14`} hint={t.playDaysHint} />
+        )}
         <StatCard
           tone="violet"
           icon={Target}
@@ -310,7 +349,33 @@ export function RoleHomeOverview({
           </CardContent>
         </Card>
 
-        {role === "teacher" ? (
+        {role === "institution" ? (
+          <Card className="border-border/80">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-lg">{t.idleBoxes}</CardTitle>
+              <CardDescription>{t.idleBoxesHint}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {insights.idle.idle.length === 0 ? (
+                <p className="rounded-2xl bg-[var(--mb-green-bg)] p-4 text-sm font-medium text-[var(--mb-green-ink)]">{t.idleBoxesEmpty}</p>
+              ) : (
+                <ul className="divide-y divide-border">
+                  {insights.idle.idle.slice(0, 6).map((box) => (
+                    <li key={box.id} className="flex items-center justify-between gap-3 py-2.5">
+                      <span className="min-w-0">
+                        <span className="block text-sm font-semibold text-foreground">{box.name}</span>
+                        <span className="block text-xs text-muted-foreground">{box.owner || t.noOwner}</span>
+                      </span>
+                      <span className="shrink-0 text-xs text-muted-foreground">
+                        {box.lastPlayed ? t.lastPlayed(relativeDays(box.lastPlayed, language, now) ?? "") : t.neverPlayed}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        ) : role === "teacher" ? (
           <Card className="border-border/80">
             <CardHeader className="pb-2">
               <CardTitle className="text-lg">{t.quiet}</CardTitle>

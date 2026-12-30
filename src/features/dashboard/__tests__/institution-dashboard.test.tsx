@@ -107,7 +107,7 @@ describe("InstitutionDashboard", () => {
     renderDashboard();
 
     expect(screen.getAllByText("Colegio Norte").length).toBeGreaterThan(0);
-    expect(screen.getByText(/Vista analítica de Colegio Norte/i)).toBeInTheDocument();
+    expect(screen.getByText(/Cómo se usa MagicBox en Colegio Norte/i)).toBeInTheDocument();
     expect(screen.getByText(/Usuarios y permisos/i)).toBeInTheDocument();
     expect(screen.getByText(/Balance de recursos/i)).toBeInTheDocument();
     expect(screen.getByText(/Usuarios por rol/i)).toBeInTheDocument();

@@ -130,3 +130,29 @@ export function relativeDays(time: number | null, language: "es" | "en" | "pt", 
   if (language === "pt") return days === 0 ? "hoje" : days === 1 ? "ontem" : `há ${days} dias`;
   return days === 0 ? "hoy" : days === 1 ? "ayer" : `hace ${days} días`;
 }
+
+export type IdleBox = { id: string; name: string; owner: string | null; lastPlayed: number | null };
+
+/** Cajas sin partidas en los últimos `days` días, y cuántas sí tuvieron. */
+export function idleBoxes(
+  games: GameRecord[],
+  devices: Array<{ id: string; name: string; ownerUserName?: string | null }>,
+  days = 14,
+  now = Date.now(),
+) {
+  const lastByDevice = new Map<string, number>();
+  for (const game of games) {
+    const time = gameDate(game);
+    if (!game.bleDeviceId || time === null) continue;
+    lastByDevice.set(game.bleDeviceId, Math.max(lastByDevice.get(game.bleDeviceId) ?? 0, time));
+  }
+  let active = 0;
+  const idle: IdleBox[] = [];
+  for (const device of devices) {
+    const last = lastByDevice.get(device.id) ?? null;
+    if (last !== null && now - last < days * DAY) active += 1;
+    else idle.push({ id: device.id, name: device.name, owner: device.ownerUserName ?? null, lastPlayed: last });
+  }
+  idle.sort((left, right) => (left.lastPlayed ?? 0) - (right.lastPlayed ?? 0));
+  return { active, idle };
+}
