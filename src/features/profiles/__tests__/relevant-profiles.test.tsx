@@ -212,7 +212,7 @@ describe("RelevantProfiles", () => {
   it("anchors profiles and students to the institution when the view is institution-scoped", () => {
     renderProfiles();
 
-    expect(screen.getAllByText("Institution admin")[0]).toBeInTheDocument();
+    expect(screen.getAllByText("Admin. institucional")[0]).toBeInTheDocument();
     expect(screen.getByText(/Vista institucional para Colegio Norte/i)).toBeInTheDocument();
     expect(screen.queryByText(/Contexto de vista/i)).not.toBeInTheDocument();
     expect(screen.getAllByRole("combobox")[0]).toBeDisabled();
@@ -243,7 +243,7 @@ describe("RelevantProfiles", () => {
 
     renderProfiles();
 
-    expect(screen.getByText("Director")).toBeInTheDocument();
+    expect(screen.getByText("Dirección")).toBeInTheDocument();
     expect(screen.getByText(/integrando perfiles Home y estudiantes/i)).toBeInTheDocument();
 
     expect(screen.getByRole("link", { name: "Luna Pérez" })).toHaveAttribute(
@@ -267,7 +267,7 @@ describe("RelevantProfiles", () => {
 
     renderProfiles();
 
-    expect(screen.getAllByText("Institution admin")[0]).toBeInTheDocument();
+    expect(screen.getAllByText("Admin. institucional")[0]).toBeInTheDocument();
     expect(screen.getByText(/Vista institucional para Colegio Norte/i)).toBeInTheDocument();
     expect(screen.queryByText(/Contexto de vista/i)).not.toBeInTheDocument();
     expect(screen.getByText(/No hay perfiles ni estudiantes dentro de la institución actual/i)).toBeInTheDocument();

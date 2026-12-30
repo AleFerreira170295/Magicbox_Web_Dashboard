@@ -459,7 +459,7 @@ export function RelevantProfiles() {
   return (
     <div className="space-y-6">
       <SectionHeader
-        eyebrow={isInstitutionScopedView ? (isDirectorView ? "Director" : "Institution admin") : "Perfiles y estudiantes"}
+        eyebrow={isInstitutionScopedView ? (isDirectorView ? "Dirección" : "Admin. institucional") : "Perfiles y estudiantes"}
         title="Profiles"
         description={
           isInstitutionScopedView
@@ -475,7 +475,7 @@ export function RelevantProfiles() {
               <Input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Filtrar por perfil, estudiante, owner, institución, documento, tarjeta o grupo"
+                placeholder="Buscar por perfil, estudiante, responsable, institución, documento, tarjeta o grupo"
                 className="w-full pl-9"
               />
             </div>
@@ -559,7 +559,7 @@ export function RelevantProfiles() {
                 <CardTitle>{isDirectorView ? "Perfiles y estudiantes para seguimiento" : "Listado de perfiles y estudiantes"}</CardTitle>
                 <CardDescription>
                   {isDirectorView
-                    ? "Seleccioná un registro para revisar owner, contexto institucional y señales de actividad."
+                    ? "Elegí un perfil para ver su responsable, su institución y su actividad."
                     : "Seleccioná un registro para revisar ownership, contexto institucional y actividad reciente."}
                 </CardDescription>
               </div>
