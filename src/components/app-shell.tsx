@@ -34,6 +34,7 @@ import { completeTutorial, hasCompletedTutorial } from "@/features/tutorial/stor
 import { WebOnboardingTour } from "@/features/tutorial/web-onboarding-tour";
 import { HelpButton, useHelpCopy } from "@/features/help/help-components";
 import { HelpAssistant } from "@/features/help/help-assistant";
+import { GlobalSearch } from "@/components/global-search";
 import { HELP_CENTER_PATH } from "@/features/help/guides";
 import { cn } from "@/lib/utils";
 
@@ -222,6 +223,11 @@ export function AppShell({ children }: { children: ReactNode }) {
     [visibleNavigation],
   );
 
+  const searchScreens = useMemo(
+    () => visibleNavigation.map((item) => ({ href: item.href, label: item.label, summary: item.summary })),
+    [visibleNavigation],
+  );
+
   const currentItem = useMemo(
     () =>
       visibleNavigation
@@ -336,6 +342,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="flex min-h-screen min-w-0 flex-col">
             {/* Escritorio: ayuda de la pantalla e idioma. El título lo pone cada pantalla. */}
             <div className="container-shell hidden items-center justify-end gap-2 pt-5 xl:flex">
+              <div className="mr-auto"><GlobalSearch screens={searchScreens} /></div>
               <HelpButton />
               <LanguageSwitcher className="rounded-xl border border-border bg-white px-3 py-1.5" />
             </div>
@@ -348,6 +355,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <h2 className="truncate text-base font-semibold text-foreground">{currentItem?.label || "MagicBox"}</h2>
                 </Link>
                 <div className="flex items-center gap-2">
+                  <GlobalSearch screens={searchScreens} compact />
                   <HelpButton compact />
                   <LanguageSwitcher className="rounded-xl border border-border bg-white px-2.5 py-1.5" />
                   <Button type="button" variant="outline" size="sm" onClick={handleLogout} aria-label={t.appShell.logout}>
