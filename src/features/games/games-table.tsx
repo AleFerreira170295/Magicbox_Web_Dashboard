@@ -19,6 +19,7 @@ import { useLanguage, type AppLanguage } from "@/features/i18n/i18n-context";
 import { useInstitutions } from "@/features/institutions/api";
 import { cn, formatDateTime, getErrorMessage } from "@/lib/utils";
 import { statTone } from "@/lib/stat-tone";
+import { useRevealOnChange } from "@/lib/use-reveal-on-change";
 
 const gamesMessages: Record<AppLanguage, {
   eyebrow: {
@@ -355,6 +356,8 @@ export function GamesTable() {
     const value = searchParams.get("access");
     return value === "owned" || value === "institution" || value === "shared" || value === "unresolved" ? value : "all";
   });
+  // Al cambiar un filtro, la pantalla baja a los resultados.
+  const resultsRef = useRevealOnChange<HTMLDivElement>([institutionFilter, playerCountFilter, playerModeFilter, accessFilter]);
   const linkedOwnerUserId = searchParams.get("ownerUserId")?.trim() || "";
   const linkedOwnerUserName = searchParams.get("ownerUserName")?.trim() || "";
   const linkedBleDeviceId = searchParams.get("bleDeviceId")?.trim() || "";
@@ -635,11 +638,11 @@ export function GamesTable() {
         )}
       </div>
 
-      <Card className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
+      <Card ref={resultsRef} className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
         <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
           <div>
             <p className="text-sm font-medium text-foreground">{t.results}</p>
-            <p className="mt-1 text-sm text-muted-foreground">{t.resultsSummary(filtered.length, metrics.totalGames)}</p>
+            <p className="mt-1 text-sm text-muted-foreground" aria-live="polite">{t.resultsSummary(filtered.length, metrics.totalGames)}</p>
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2">
             {activeFilterChips.length > 0 ? activeFilterChips.map((chip) => <Badge key={chip} variant="outline">{chip}</Badge>) : <Badge variant="outline">{t.allView}</Badge>}
