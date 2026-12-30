@@ -235,7 +235,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   const initials = (user?.fullName || user?.email || "M").trim().charAt(0).toUpperCase();
-  const roleLabel = user?.roles?.length ? (t.appShell.roleLabels[user.roles[0]] ?? user.roles[0]) : experienceMeta.title;
+  const roleLabel = user?.roles?.length ? (t.appShell.roleLabels[user.roles[0]] ?? user.roles[0]) : null;
 
   async function handleLogout() {
     await logout();
@@ -254,7 +254,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Link href="/dashboard" className="flex items-center gap-2.5 px-2" aria-label="MagicBox">
                 <BrandLogo variant="icon" className="w-8" />
                 <BrandLogo className="w-[104px]" />
-                <span className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-semibold text-muted-foreground">Admin</span>
+                {roleLabel ? (
+                  <span className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-semibold capitalize text-muted-foreground">{roleLabel}</span>
+                ) : null}
               </Link>
 
               <nav className="mt-7 flex-1 space-y-5 overflow-y-auto" aria-label={t.appShell.desktopTitle}>
@@ -303,7 +305,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-foreground">{user?.fullName || user?.email}</p>
-                  <p className="truncate text-xs text-muted-foreground">{roleLabel}</p>
+                  <p className="truncate text-xs text-muted-foreground">{experienceMeta.title}</p>
                 </div>
                 <button
                   type="button"
@@ -329,7 +331,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <div className="container-shell flex items-center justify-between gap-3 py-3">
                 <Link href="/dashboard" className="flex min-w-0 items-center gap-2" aria-label="MagicBox">
                   <BrandLogo variant="icon" className="w-8" />
-                  <span className="truncate text-base font-semibold text-foreground">{currentItem?.label || "MagicBox"}</span>
+                  <h2 className="truncate text-base font-semibold text-foreground">{currentItem?.label || "MagicBox"}</h2>
                 </Link>
                 <div className="flex items-center gap-2">
                   <LanguageSwitcher className="rounded-xl border border-border bg-white px-2.5 py-1.5" />
