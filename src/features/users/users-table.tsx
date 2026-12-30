@@ -74,19 +74,19 @@ const roleBundles = [
   },
   {
     role: "teacher",
-    label: "Teacher",
+    label: "Docente",
     hint: "Seguimiento pedagógico y uso operativo básico.",
     permissionKeys: ["game_data:read", "ble_device:read"],
   },
   {
     role: "family",
-    label: "Family",
+    label: "Familia",
     hint: "Lectura acotada orientada a experiencia familiar.",
     permissionKeys: ["game_data:read"],
   },
   {
     role: "researcher",
-    label: "Researcher",
+    label: "Investigación",
     hint: "Consulta de datos con alcance controlado.",
     permissionKeys: ["game_data:read"],
   },
@@ -182,7 +182,7 @@ const usersMessages: Record<AppLanguage, {
 }> = {
   es: {
     header: {
-      eyebrow: { default: "Superadmin", scoped: "Institution admin" },
+      eyebrow: { default: "Superadmin", scoped: "Admin. institucional" },
       title: "Usuarios",
       descriptionDefault: "Gestioná usuarios, roles y permisos explícitos desde un solo lugar.",
       descriptionScoped: (name) => `Vista ajustada a ${name}. Los listados y acciones respetan el acceso disponible.`,
@@ -207,10 +207,10 @@ const usersMessages: Record<AppLanguage, {
       focus: "Enfoque",
       all: "Todos",
       withNotes: "Con observaciones",
-      withAcl: "Con ACL explícita",
+      withAcl: "Con permisos especiales",
       withoutImage: "Sin imagen",
       withImage: "Con imagen",
-      withoutAcl: "Sin ACL explícita",
+      withoutAcl: "Sin permisos especiales",
       teachers: "Docentes",
       admins: "Admins",
       clearFilters: "Limpiar filtros",
@@ -237,7 +237,7 @@ const usersMessages: Record<AppLanguage, {
       empty: "No hay usuarios para mostrar con los filtros actuales.",
       noRole: "sin rol",
       explicitCount: (count) => `${count} explícitos`,
-      noExplicitAcl: "sin ACL explícita",
+      noExplicitAcl: "sin permisos especiales",
       active: "activo",
       deleted: "eliminado",
       image: "imagen",
@@ -358,7 +358,7 @@ const usersMessages: Record<AppLanguage, {
   },
   pt: {
     header: {
-      eyebrow: { default: "Superadmin", scoped: "Institution admin" },
+      eyebrow: { default: "Superadmin", scoped: "Admin. institucional" },
       title: "Usuários",
       descriptionDefault: "Gerencie usuários, papéis e permissões explícitas em um só lugar.",
       descriptionScoped: (name) => `Visão ajustada a ${name}. As listas e ações respeitam o acesso disponível.`,
@@ -383,10 +383,10 @@ const usersMessages: Record<AppLanguage, {
       focus: "Foco",
       all: "Todos",
       withNotes: "Com observações",
-      withAcl: "Com ACL explícita",
+      withAcl: "Com permissões especiais",
       withoutImage: "Sem imagem",
       withImage: "Com imagem",
-      withoutAcl: "Sem ACL explícita",
+      withoutAcl: "Sem permissões especiais",
       teachers: "Docentes",
       admins: "Admins",
       clearFilters: "Limpar filtros",
@@ -1385,7 +1385,7 @@ export function UsersTable() {
           <CardDescription>
             {mode === "create"
               ? canCreateUsers
-                ? "Alta inicial conectada al backend real."
+                ? "Completá los datos para crear el usuario."
                 : "Tu perfil actual puede consultar usuarios, pero no dar de alta nuevos registros."
               : canUpdateUsers
                 ? "Datos base del usuario, vínculo institucional y tipo de acceso."
@@ -1496,7 +1496,7 @@ export function UsersTable() {
                       })}
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      Estos roles se guardan en backend. Los permisos finos se ajustan abajo desde ACL.
+                      El rol define qué puede ver y hacer la persona. Más abajo podés ajustar permisos puntuales.
                     </p>
                   </div>
                   <div className="space-y-2 md:col-span-2">
