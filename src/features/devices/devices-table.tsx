@@ -1,10 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { PaginationPageSize } from "@/components/ui/list-pagination-controls";
-import { Home, Search, ShieldCheck, Smartphone, University, UserRound, Wifi } from "lucide-react";
+import { Cable, Home, Search, ShieldCheck, Smartphone, University, UserRound, Wifi } from "lucide-react";
 import { SectionHeader } from "@/components/section-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,6 +26,7 @@ import { useSyncSessions } from "@/features/syncs/api";
 import { cn, formatDateTime, getErrorMessage } from "@/lib/utils";
 import { statTone } from "@/lib/stat-tone";
 import { useRevealOnChange } from "@/lib/use-reveal-on-change";
+import { ListEmptyState } from "@/components/list-empty-state";
 
 export const devicesMessages: Record<AppLanguage, {
   eyebrow: { default: string; teacher: string; director: string; institutionAdmin: string };
@@ -881,6 +883,15 @@ export function DevicesTable() {
             ? t.description.institutionAdmin(scopedInstitutionName || (language === "en" ? "the institution" : language === "pt" ? "a instituição" : "la institución"))
             : t.description.default
         }
+        actions={
+          <Link
+            href="/syncs/cable"
+            className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-[0_2px_8px_rgba(8,107,193,0.22)] hover:bg-primary/90"
+          >
+            <Cable className="size-4" />
+            {language === "en" ? "Sync games by cable" : language === "pt" ? "Sincronizar partidas por cabo" : "Sincronizar partidas por cable"}
+          </Link>
+        }
       />
 
       {(scopedInstitutionName || linkedOwnerUserId) ? (
@@ -987,8 +998,8 @@ export function DevicesTable() {
                 <TableBody>
                   {filtered.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={7} className="py-10 text-center text-sm text-muted-foreground">
-                        {t.table.empty}
+                      <TableCell colSpan={7} className="p-0">
+                        <ListEmptyState screen="devices" filtered={deviceRows.length > 0} onClearFilters={resetFilters} />
                       </TableCell>
                     </TableRow>
                   ) : (
