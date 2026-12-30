@@ -12,6 +12,7 @@ import {
   ClipboardCheck,
   Database,
   KeyRound,
+  LifeBuoy,
   LogOut,
   Settings,
   ShieldAlert,
@@ -31,6 +32,8 @@ import { LanguageSwitcher } from "@/features/i18n/language-switcher";
 import type { AppRole } from "@/features/auth/types";
 import { completeTutorial, hasCompletedTutorial } from "@/features/tutorial/storage";
 import { WebOnboardingTour } from "@/features/tutorial/web-onboarding-tour";
+import { HelpButton, useHelpCopy } from "@/features/help/help-components";
+import { HELP_CENTER_PATH } from "@/features/help/guides";
 import { cn } from "@/lib/utils";
 
 type NavigationRole = AppRole;
@@ -191,6 +194,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { user, logout } = useAuth();
   const { t } = useLanguage();
+  const { h } = useHelpCopy();
   const [isTutorialOpen, setIsTutorialOpen] = useState(false);
   const experienceMeta = getExperienceMeta(user, t.appShell.experienceMeta);
   const navigation = useMemo(() => buildNavigation(t), [t]);
@@ -299,6 +303,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                 {hasTutorialPending ? <Badge>{t.appShell.newBadge}</Badge> : null}
               </button>
 
+              <Link
+                href={HELP_CENTER_PATH}
+                className="flex min-h-10 items-center gap-3 rounded-xl px-3 text-left text-[14px] font-medium text-foreground/80 transition-colors hover:bg-muted"
+              >
+                <LifeBuoy className="size-[18px] text-primary" />
+                <span className="flex-1">{h.helpCenter}</span>
+              </Link>
+
               <div className="mt-3 flex items-center gap-3 border-t border-border px-2 pt-4">
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--mb-violet-bg)] text-sm font-semibold text-[var(--mb-violet-ink)]">
                   {initials}
@@ -321,8 +333,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           </aside>
 
           <div className="flex min-h-screen min-w-0 flex-col">
-            {/* Escritorio: solo el idioma. El título lo pone cada pantalla. */}
-            <div className="container-shell hidden justify-end pt-5 xl:flex">
+            {/* Escritorio: ayuda de la pantalla e idioma. El título lo pone cada pantalla. */}
+            <div className="container-shell hidden items-center justify-end gap-2 pt-5 xl:flex">
+              <HelpButton />
               <LanguageSwitcher className="rounded-xl border border-border bg-white px-3 py-1.5" />
             </div>
 
@@ -334,6 +347,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <h2 className="truncate text-base font-semibold text-foreground">{currentItem?.label || "MagicBox"}</h2>
                 </Link>
                 <div className="flex items-center gap-2">
+                  <HelpButton compact />
                   <LanguageSwitcher className="rounded-xl border border-border bg-white px-2.5 py-1.5" />
                   <Button type="button" variant="outline" size="sm" onClick={handleLogout} aria-label={t.appShell.logout}>
                     <LogOut className="size-4" />

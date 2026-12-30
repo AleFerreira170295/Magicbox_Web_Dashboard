@@ -107,9 +107,13 @@ body {
   color: var(--foreground);
 }
 
-a {
-  color: inherit;
-  text-decoration: none;
+/* En la capa base para que las clases de color de cada enlace (text-primary,
+   text-white…) ganen. Fuera de la capa, esta regla las anulaba. */
+@layer base {
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
 }
 
 .soft-panel {
