@@ -130,10 +130,10 @@ const gamesMessages: Record<AppLanguage, {
   };
 }> = {
   es: {
-    eyebrow: { default: "Juego", teacher: "Teacher", director: "Director", family: "Family", researcher: "Researcher", institutionAdmin: "Institution admin" },
+    eyebrow: { default: "Juego", teacher: "Docente", director: "Dirección", family: "Familia", researcher: "Investigación", institutionAdmin: "Admin. institucional" },
     title: "Partidas",
     description: {
-      default: "Vista de partidas con contexto de institución, dispositivo, jugadores y desempeño, para seguir el recorrido de sync a partida con una lectura clara.",
+      default: "Cada partida jugada en las MagicBox: cuándo, con qué mazo, quiénes jugaron y cómo les fue.",
       teacher: "Vista de aula para el docente, priorizando qué se jugó, con quién y desde qué dispositivo para conectar rápido actividad y contexto.",
       director: (institutionName) => `Vista de seguimiento institucional de partidas para ${institutionName}, enfocada en volumen, mezcla de participantes y señales generales sin ruido técnico.`,
       family: "Vista simple para entender sesiones, participantes y ritmo general sin entrar en detalle técnico innecesario.",
@@ -176,7 +176,7 @@ const gamesMessages: Record<AppLanguage, {
     eyebrow: { default: "Games", teacher: "Teacher", director: "Director", family: "Family", researcher: "Researcher", institutionAdmin: "Institution admin" },
     title: "Games",
     description: {
-      default: "Game view with institution, device, player and performance context to follow the path from sync to game with a clear reading.",
+      default: "Every game played on the MagicBox: when, with which deck, who played, and how they did.",
       teacher: "Classroom view for teachers, prioritizing what was played, with whom, and from which device so activity and context connect quickly.",
       director: (institutionName) => `Institution-level games view for ${institutionName}, focused on volume, participant mix, and broad signals without technical noise.`,
       family: "Simple view to understand sessions, participants, and overall pace without unnecessary technical detail.",
@@ -216,10 +216,10 @@ const gamesMessages: Record<AppLanguage, {
     actionLabels: { focus: "View focus", active: "Active focus", seeAll: "View all" },
   },
   pt: {
-    eyebrow: { default: "Partidas", teacher: "Teacher", director: "Director", family: "Family", researcher: "Researcher", institutionAdmin: "Institution admin" },
+    eyebrow: { default: "Partidas", teacher: "Docente", director: "Direção", family: "Família", researcher: "Pesquisa", institutionAdmin: "Admin. institucional" },
     title: "Partidas",
     description: {
-      default: "Visão de partidas com contexto de instituição, dispositivo, jogadores e desempenho para seguir o percurso de sync até a partida com leitura clara.",
+      default: "Cada partida jogada nas MagicBox: quando, com qual baralho, quem jogou e como foi.",
       teacher: "Visão de sala para docentes, priorizando o que foi jogado, com quem e em qual dispositivo para conectar rapidamente atividade e contexto.",
       director: (institutionName) => `Visão institucional de partidas para ${institutionName}, focada em volume, mistura de participantes e sinais gerais sem ruído técnico.`,
       family: "Visão simples para entender sessões, participantes e ritmo geral sem detalhe técnico desnecessário.",
