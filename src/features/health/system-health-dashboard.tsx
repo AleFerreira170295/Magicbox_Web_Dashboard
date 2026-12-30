@@ -16,6 +16,7 @@ import { useLanguage, type AppLanguage } from "@/features/i18n/i18n-context";
 import { useProfilesOverview } from "@/features/profiles/api";
 import { useSyncSessions } from "@/features/syncs/api";
 import { formatDateTime, getErrorMessage } from "@/lib/utils";
+import { statTone } from "@/lib/stat-tone";
 
 const healthMessages: Record<AppLanguage, {
   header: { eyebrow: string; title: string; description: string };
@@ -99,7 +100,7 @@ function SummaryCard({
   }[tone];
 
   return (
-    <Card className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
+    <Card data-mb-stat={statTone(Icon)} className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
       <CardContent className="p-5">
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -107,7 +108,7 @@ function SummaryCard({
             <p className="mt-2 text-3xl font-semibold tracking-tight text-foreground">{value}</p>
             {hint ? <p className="mt-2 text-sm leading-6 text-muted-foreground">{hint}</p> : null}
           </div>
-          <div className={`rounded-2xl p-3 ${toneClass}`}>
+          <div data-mb-stat-icon className={`rounded-2xl p-3 ${toneClass}`}>
             <Icon className="size-5" />
           </div>
         </div>
