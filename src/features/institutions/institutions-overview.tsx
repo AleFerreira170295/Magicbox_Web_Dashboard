@@ -44,6 +44,7 @@ import { useAllStudents } from "@/features/students/api";
 import { useUsers } from "@/features/users/api";
 import { cn, formatDateTime, getErrorMessage } from "@/lib/utils";
 import { statTone } from "@/lib/stat-tone";
+import { useRevealOnChange } from "@/lib/use-reveal-on-change";
 
 const institutionsOverviewMessages: Record<AppLanguage, {
   header: {
@@ -349,8 +350,12 @@ export function InstitutionsOverview() {
   const [query, setQuery] = useState("");
   const deferredInstitutionNameQuery = useDeferredValue(query.trim());
   const [focusFilter, setFocusFilter] = useState<InstitutionFocusFilter>("all");
+  // Al cambiar un filtro, la pantalla baja a los resultados.
+  const resultsRef = useRevealOnChange<HTMLDivElement>([focusFilter]);
   const [mode, setMode] = useState<FormMode>("edit");
   const [selectedInstitutionId, setSelectedInstitutionId] = useState<string | null>(null);
+  // Al elegir un elemento, la pantalla baja a su detalle.
+  const detailRef = useRevealOnChange<HTMLDivElement>([selectedInstitutionId], Boolean(selectedInstitutionId));
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
   const [studentSearchQuery, setStudentSearchQuery] = useState("");
   const [studentVisibilityFilter, setStudentVisibilityFilter] = useState<StudentVisibilityFilter | null>(null);
@@ -1096,7 +1101,7 @@ export function InstitutionsOverview() {
       </Card>
 
       <div className="space-y-6">
-        <Card className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
+        <Card ref={resultsRef} className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
           <CardHeader>
             <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
               <div>
@@ -1213,7 +1218,7 @@ export function InstitutionsOverview() {
 
         {renderInstitutionEditorPanel()}
 
-        <Card className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
+        <Card ref={detailRef} className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
           <CardHeader>
             <CardTitle>{t.impact.title}</CardTitle>
             <CardDescription>
