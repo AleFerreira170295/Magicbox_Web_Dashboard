@@ -20,6 +20,7 @@ import { useClassGroups, useCreateEvaluation, useEvaluation, useEvaluationDetail
 import type { CreateEvaluationPayload, EvaluationRecord, EvaluationType, ScaleType } from "@/features/evaluations/types";
 import { cn, formatDateTime, getErrorMessage } from "@/lib/utils";
 import { statTone } from "@/lib/stat-tone";
+import { useRevealOnChange } from "@/lib/use-reveal-on-change";
 
 const evaluationTypes: EvaluationType[] = ["diagnostic", "formative", "summative", "observation", "other"];
 const scaleTypes: ScaleType[] = ["score", "percentage", "level", "pass_fail"];
@@ -272,6 +273,8 @@ export function EvaluationsCenter() {
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [selectedEvaluationId, setSelectedEvaluationId] = useState<string | null>(null);
+  // Al elegir un elemento, la pantalla baja a su detalle.
+  const detailRef = useRevealOnChange<HTMLDivElement>([selectedEvaluationId], Boolean(selectedEvaluationId));
   const [selectedStudentId, setSelectedStudentId] = useState("");
   const [title, setTitle] = useState("");
   const [subject, setSubject] = useState("");
@@ -694,7 +697,7 @@ export function EvaluationsCenter() {
             </CardContent>
           </Card>
 
-          <Card className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
+          <Card ref={detailRef} className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
             <CardHeader><CardTitle>{t.detail.title}</CardTitle><CardDescription>{t.detail.desc}</CardDescription></CardHeader>
             <CardContent>
               {!selectedEvaluation ? (
