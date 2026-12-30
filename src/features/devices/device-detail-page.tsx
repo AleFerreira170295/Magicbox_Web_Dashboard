@@ -376,7 +376,7 @@ export function DeviceDetailPage({
                         ? "Same owner or institution to keep navigating with real context."
                         : language === "pt"
                           ? "Mesmo owner ou instituição para seguir navegando com contexto real."
-                          : "Mismo owner o institución para seguir navegando con contexto real."}
+                          : "Otras cajas del mismo responsable o de la misma institución."}
                     </CardDescription>
                   </div>
                   <ListPaginationControls

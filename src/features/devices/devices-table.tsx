@@ -87,13 +87,13 @@ export const devicesMessages: Record<AppLanguage, {
   };
 }> = {
   es: {
-    eyebrow: { default: "Operación", teacher: "Teacher", director: "Director", institutionAdmin: "Institution admin" },
+    eyebrow: { default: "Operación", teacher: "Docente", director: "Dirección", institutionAdmin: "Admin. institucional" },
     title: "Dispositivos",
     description: {
-      default: "Pantalla operativa de hardware conectada al contrato real de /ble-device, distinguiendo dispositivos Home y de institución.",
-      teacher: "Vista operativa de dispositivos visibles para el docente, aclarando si el hardware entra por ownership directo, alcance institucional o asociaciones compartidas.",
-      director: (name) => `Vista de coordinación del parque para ${name}, priorizando readiness, ownership y señales de seguimiento.`,
-      institutionAdmin: (name) => `Vista operativa de hardware para ${name}, con edición controlada para ownership, alcance y estado.`,
+      default: "Todas las MagicBox a las que tenés acceso: dónde está cada una, quién es responsable y si está enviando partidas.",
+      teacher: "Las MagicBox que usás en tus clases: cuáles están listas y cuáles conviene revisar antes de la jornada.",
+      director: (name) => `Las MagicBox de ${name}: cuáles están funcionando, quién es responsable de cada una y cuáles necesitan seguimiento.`,
+      institutionAdmin: (name) => `Las MagicBox de ${name}. Desde acá podés cambiar su responsable, su ubicación y su estado.`,
     },
     actions: { focus: "Ver foco", active: "Foco activo", filter: "Filtrar", viewAll: "Ver todos" },
     filters: {
@@ -117,7 +117,7 @@ export const devicesMessages: Record<AppLanguage, {
     focus: { title: "Enfocar revisión", hint: "Recortá el parque por señales blandas antes de abrir el detalle.", clear: "Limpiar foco" },
     list: {
       title: "Parque de dispositivos",
-      descriptionDefault: "Seleccioná un dispositivo para revisar y editar su alcance, ownership y estado operativo.",
+      descriptionDefault: "Elegí una MagicBox para ver su detalle y editar su ubicación, responsable y estado.",
       descriptionTeacher: "Seleccioná un dispositivo para entender por qué lo ves, si tuvo actividad reciente y qué conviene revisar antes de usarlo en aula.",
       descriptionDirector: "Seleccioná un dispositivo para revisar ownership, actividad y señales de seguimiento antes de coordinar con soporte o con el equipo docente.",
     },
@@ -131,12 +131,12 @@ export const devicesMessages: Record<AppLanguage, {
       descriptionTeacher: "Para docente, este panel resume ownership, actividad visible y señales de revisión para decidir rápido qué dispositivo conviene usar o escalar.",
       descriptionDirector: "Para dirección, este panel resume señales de seguimiento y si el dispositivo parece estable o necesita coordinación.",
       selectDevice: "Elegí un dispositivo para revisar y editar su contexto operativo.",
-      visibleActivity: "actividad visible", noVisibleActivity: "sin actividad visible", hasVisibleSync: "con sync visible", noVisibleSync: "sin sync visible", readyForClassroom: "listo para aula", reviewRecommended: "conviene revisar", stable: "estable para coordinar", needsFollowUp: "requiere seguimiento",
-      visibleSyncs: (count) => `Syncs visibles: ${count}`, visibleGames: (count) => `Partidas visibles: ${count}`, lastVisibleSync: (value) => `Última sync visible: ${value}`,
-      contextOwner: "owner directo", contextInstitution: "institución visible", contextMissing: "falta asociación", contextShared: "acceso compartido", context: (value) => `Contexto: ${value}`,
+      visibleActivity: "actividad visible", noVisibleActivity: "sin actividad visible", hasVisibleSync: "envió partidas", noVisibleSync: "todavía no envió partidas", readyForClassroom: "listo para aula", reviewRecommended: "conviene revisar", stable: "estable para coordinar", needsFollowUp: "requiere seguimiento",
+      visibleSyncs: (count) => `Envíos de partidas: ${count}`, visibleGames: (count) => `Partidas visibles: ${count}`, lastVisibleSync: (value) => `Último envío: ${value}`,
+      contextOwner: "responsable directo", contextInstitution: "institución visible", contextMissing: "falta asociación", contextShared: "acceso compartido", context: (value) => `Contexto: ${value}`,
       noOwner: "Sin responsable", noFirmware: "Sin firmware", deleteDevice: "Eliminar dispositivo", deleteError: (message) => `No pude eliminar el dispositivo. ${message}`,
-      removeSelection: "Quitar selección", quickLinks: "Cruces rápidos", quickLinksHint: (name) => `Abrí partidas y syncs ya filtradas por ${name} para seguir actividad sin rehacer la búsqueda.`, gamesLink: "Ver partidas del dispositivo", syncsLink: "Ver syncs del dispositivo",
-      whatToCheckFirst: "Qué mirar primero", coordinationSignals: "Señales de coordinación", teacherOk: "No aparece ninguna señal blanda fuerte. Si además respondió en la última sync visible, debería estar listo para la jornada.", directorOk: "No aparecen señales blandas fuertes. Desde dirección, este dispositivo se ve estable para seguimiento normal sin escalamiento inmediato.",
+      removeSelection: "Quitar selección", quickLinks: "Cruces rápidos", quickLinksHint: (name) => `Abrí las partidas y los envíos de ${name} ya filtrados.`, gamesLink: "Ver partidas del dispositivo", syncsLink: "Ver envíos de esta caja",
+      whatToCheckFirst: "Qué mirar primero", coordinationSignals: "Señales de coordinación", teacherOk: "No vemos nada que revisar. Si además envió partidas hace poco, está lista para la jornada.", directorOk: "No vemos nada que revisar: esta caja está funcionando con normalidad.",
     },
     editor: {
       noSelectedDevice: "No hay dispositivo seleccionado.", updated: "Dispositivo actualizado correctamente.", noSelectedDeviceError: "Seleccioná un dispositivo primero.", noPermission: "Tu acceso actual no permite editar dispositivos.", nameRequired: "El nombre es obligatorio.", institutionRequired: "Elegí una institución para el dispositivo.",
@@ -151,10 +151,10 @@ export const devicesMessages: Record<AppLanguage, {
     eyebrow: { default: "Operations", teacher: "Teacher", director: "Director", institutionAdmin: "Institution admin" },
     title: "Devices",
     description: {
-      default: "Operational hardware screen connected to the real /ble-device contract, distinguishing Home and institution devices.",
-      teacher: "Operational view of the devices visible to the teacher, clarifying whether the hardware appears through direct ownership, institution scope, or shared associations.",
-      director: (name) => `Fleet coordination view for ${name}, prioritizing readiness, ownership, and follow-up signals.`,
-      institutionAdmin: (name) => `Operational hardware view for ${name}, with controlled editing for ownership, scope, and state.`,
+      default: "Every MagicBox you can access: where each one is, who is responsible for it, and whether it is sending games.",
+      teacher: "The MagicBox you use in your classes: which ones are ready and which ones to check before the school day.",
+      director: (name) => `The MagicBox at ${name}: which ones are working, who is responsible for each, and which need follow-up.`,
+      institutionAdmin: (name) => `The MagicBox at ${name}. From here you can change their responsible person, location, and status.`,
     },
     actions: { focus: "View focus", active: "Active focus", filter: "Filter", viewAll: "View all" },
     filters: {
@@ -170,7 +170,7 @@ export const devicesMessages: Record<AppLanguage, {
     focus: { title: "Focus review", hint: "Trim the fleet by soft signals before opening details.", clear: "Clear focus" },
     list: {
       title: "Device fleet",
-      descriptionDefault: "Select a device to review and edit its scope, ownership, and operational state.",
+      descriptionDefault: "Pick a MagicBox to see its details and edit its location, responsible person, and status.",
       descriptionTeacher: "Select a device to understand why you can see it, whether it had recent activity, and what should be reviewed before using it in class.",
       descriptionDirector: "Select a device to review ownership, activity, and follow-up signals before coordinating with support or the teaching team.",
     },
@@ -189,13 +189,13 @@ export const devicesMessages: Record<AppLanguage, {
     },
   },
   pt: {
-    eyebrow: { default: "Operação", teacher: "Teacher", director: "Director", institutionAdmin: "Institution admin" },
+    eyebrow: { default: "Operação", teacher: "Docente", director: "Direção", institutionAdmin: "Admin. institucional" },
     title: "Dispositivos",
     description: {
-      default: "Tela operacional de hardware conectada ao contrato real de /ble-device, distinguindo dispositivos Home e de instituição.",
-      teacher: "Visão operacional dos dispositivos visíveis para o docente, deixando claro se o hardware entra por ownership direto, alcance institucional ou associações compartilhadas.",
-      director: (name) => `Visão de coordenação do parque para ${name}, priorizando prontidão, ownership e sinais de acompanhamento.`,
-      institutionAdmin: (name) => `Visão operacional de hardware para ${name}, com edição controlada de ownership, alcance e estado.`,
+      default: "Todas as MagicBox às quais você tem acesso: onde está cada uma, quem é responsável e se está enviando partidas.",
+      teacher: "As MagicBox que você usa nas suas aulas: quais estão prontas e quais convém revisar antes da jornada.",
+      director: (name) => `As MagicBox de ${name}: quais estão funcionando, quem é responsável por cada uma e quais precisam de acompanhamento.`,
+      institutionAdmin: (name) => `As MagicBox de ${name}. Daqui você pode mudar o responsável, a localização e o estado.`,
     },
     actions: { focus: "Ver foco", active: "Foco ativo", filter: "Filtrar", viewAll: "Ver todos" },
     filters: {
@@ -211,14 +211,14 @@ export const devicesMessages: Record<AppLanguage, {
     focus: { title: "Focar revisão", hint: "Recorte o parque por sinais suaves antes de abrir o detalhe.", clear: "Limpar foco" },
     list: {
       title: "Parque de dispositivos",
-      descriptionDefault: "Selecione um dispositivo para revisar e editar seu alcance, ownership e estado operacional.",
+      descriptionDefault: "Escolha uma MagicBox para ver o detalhe e editar localização, responsável e estado.",
       descriptionTeacher: "Selecione um dispositivo para entender por que você o vê, se teve atividade recente e o que convém revisar antes de usá-lo em sala.",
       descriptionDirector: "Selecione um dispositivo para revisar ownership, atividade e sinais de acompanhamento antes de coordenar com suporte ou com a equipe docente.",
     },
     table: { name: "Nome", scope: "Escopo", location: "Localização", owner: "Responsável", access: "Acesso", state: "Estado", empty: "Não há dispositivos para mostrar.", home: "Home", institution: "Instituição", noOwner: "sem responsável", syncsGames: (syncs, games) => `${syncs} syncs, ${games} partidas` },
     detail: {
       titleDefault: "Detalhe e edição", titleTeacher: "Detalhe operacional para sala", titleDirector: "Detalhe de coordenação",
-      descriptionDefault: "Revise o contexto visível do dispositivo e edite os dados operacionais básicos no mesmo painel.", descriptionTeacher: "Para docentes, este painel resume ownership, atividade visível e sinais de revisão para decidir rapidamente qual dispositivo usar ou escalar.", descriptionDirector: "Para direção, este painel resume sinais de acompanhamento e se o dispositivo parece estável ou precisa de coordenação.", selectDevice: "Escolha um dispositivo para revisar e editar seu contexto operacional.", visibleActivity: "atividade visível", noVisibleActivity: "sem atividade visível", hasVisibleSync: "com sync visível", noVisibleSync: "sem sync visível", readyForClassroom: "pronto para sala", reviewRecommended: "convém revisar", stable: "estável para coordenar", needsFollowUp: "requer acompanhamento", visibleSyncs: (count) => `Syncs visíveis: ${count}`, visibleGames: (count) => `Partidas visíveis: ${count}`, lastVisibleSync: (value) => `Última sync visível: ${value}`, contextOwner: "owner direto", contextInstitution: "instituição visível", contextMissing: "falta associação", contextShared: "acesso compartilhado", context: (value) => `Contexto: ${value}`, noOwner: "Sem responsável", noFirmware: "Sem firmware", deleteDevice: "Excluir dispositivo", deleteError: (message) => `Não consegui excluir o dispositivo. ${message}`, removeSelection: "Remover seleção", quickLinks: "Links rápidos", quickLinksHint: (name) => `Abra partidas e syncs já filtradas por ${name} para acompanhar a atividade sem refazer a busca.`, gamesLink: "Ver partidas do dispositivo", syncsLink: "Ver syncs do dispositivo", whatToCheckFirst: "O que olhar primeiro", coordinationSignals: "Sinais de coordenação", teacherOk: "Não aparece nenhum sinal suave forte. Se também respondeu na última sync visível, deve estar pronto para a jornada.", directorOk: "Não aparecem sinais suaves fortes. Da visão de direção, este dispositivo parece estável para acompanhamento normal sem escalonamento imediato.",
+      descriptionDefault: "Revise o contexto visível do dispositivo e edite os dados operacionais básicos no mesmo painel.", descriptionTeacher: "Para docentes, este painel resume ownership, atividade visível e sinais de revisão para decidir rapidamente qual dispositivo usar ou escalar.", descriptionDirector: "Para direção, este painel resume sinais de acompanhamento e se o dispositivo parece estável ou precisa de coordenação.", selectDevice: "Escolha um dispositivo para revisar e editar seu contexto operacional.", visibleActivity: "atividade visível", noVisibleActivity: "sem atividade visível", hasVisibleSync: "com sync visível", noVisibleSync: "sem sync visível", readyForClassroom: "pronto para sala", reviewRecommended: "convém revisar", stable: "estável para coordenar", needsFollowUp: "requer acompanhamento", visibleSyncs: (count) => `Syncs visíveis: ${count}`, visibleGames: (count) => `Partidas visíveis: ${count}`, lastVisibleSync: (value) => `Última sync visível: ${value}`, contextOwner: "owner direto", contextInstitution: "instituição visível", contextMissing: "falta associação", contextShared: "acesso compartilhado", context: (value) => `Contexto: ${value}`, noOwner: "Sem responsável", noFirmware: "Sem firmware", deleteDevice: "Excluir dispositivo", deleteError: (message) => `Não consegui excluir o dispositivo. ${message}`, removeSelection: "Remover seleção", quickLinks: "Links rápidos", quickLinksHint: (name) => `Abra partidas e syncs já filtradas por ${name} para acompanhar a atividade sem refazer a busca.`, gamesLink: "Ver partidas do dispositivo", syncsLink: "Ver syncs do dispositivo", whatToCheckFirst: "O que olhar primeiro", coordinationSignals: "Sinais de coordenação", teacherOk: "Não vemos nada para revisar. Se também enviou partidas há pouco, está pronta para a jornada.", directorOk: "Não aparecem sinais suaves fortes. Da visão de direção, este dispositivo parece estável para acompanhamento normal sem escalonamento imediato.",
     },
     editor: {
       noSelectedDevice: "Nenhum dispositivo selecionado.", updated: "Dispositivo atualizado com sucesso.", noSelectedDeviceError: "Selecione um dispositivo primeiro.", noPermission: "Seu acesso atual não permite editar dispositivos.", nameRequired: "O nome é obrigatório.", institutionRequired: "Escolha uma instituição para o dispositivo.",
@@ -619,7 +619,7 @@ export function DevicesTable() {
   const [focusFilter, setFocusFilter] = useState<DeviceFocusFilter>(() => {
     const value = searchParams.get("focus");
     const allowedValues: DeviceFocusFilter[] = ["all", "review", "no_owner", "with_owner", "no_status", "no_metadata", "with_metadata", "online", "with_activity", "without_sync"];
-    return allowedValues.includes((value || "all") as DeviceFocusFilter) ? (value as DeviceFocusFilter) : "all";
+    return allowedValues.includes((value || "all") as DeviceFocusFilter) ? ((value || "all") as DeviceFocusFilter) : "all";
   });
   const [accessFilter, setAccessFilter] = useState<"all" | "owned" | "institution" | "shared" | "unresolved">(() => {
     const value = searchParams.get("access");
