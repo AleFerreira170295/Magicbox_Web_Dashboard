@@ -35,6 +35,7 @@ import { createUser, deleteUser, updateUser, uploadUserImage, useUsers } from "@
 import type { CreateUserPayload, UpdateUserPayload, UserMutationPayload, UserRecord } from "@/features/users/types";
 import { cn, formatDateTime, getErrorMessage } from "@/lib/utils";
 import { statTone } from "@/lib/stat-tone";
+import { useRevealOnChange } from "@/lib/use-reveal-on-change";
 
 const userTypeOptions = [
   { value: "web", label: "Web" },
@@ -751,8 +752,12 @@ export function UsersTable() {
   const [institutionFilter, setInstitutionFilter] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
   const [focusFilter, setFocusFilter] = useState<UsersFocusFilter>("all");
+  // Al cambiar un filtro, la pantalla baja a los resultados.
+  const resultsRef = useRevealOnChange<HTMLDivElement>([institutionFilter, roleFilter, focusFilter]);
   const [mode, setMode] = useState<FormMode>("edit");
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  // Al elegir un elemento, la pantalla baja a su detalle.
+  const detailRef = useRevealOnChange<HTMLDivElement>([selectedUserId], Boolean(selectedUserId));
   const [form, setForm] = useState<UserFormState>(emptyFormState);
   const [feedback, setFeedback] = useState<FeedbackState>(null);
   const [permissionBusy, setPermissionBusy] = useState(false);
@@ -1771,11 +1776,11 @@ export function UsersTable() {
         </CardContent>
       </Card>
 
-      <Card className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
+      <Card ref={resultsRef} className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
         <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
           <div>
             <p className="text-sm font-medium text-foreground">{t.results.title}</p>
-            <p className="mt-1 text-sm text-muted-foreground">{t.results.summary(filtered.length, metrics.totalUsers)}</p>
+            <p className="mt-1 text-sm text-muted-foreground" aria-live="polite">{t.results.summary(filtered.length, metrics.totalUsers)}</p>
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2">
             {activeFilterChips.length > 0 ? activeFilterChips.map((chip) => <Badge key={chip} variant="outline">{chip}</Badge>) : <Badge variant="outline">{t.results.overview}</Badge>}
@@ -1900,7 +1905,7 @@ export function UsersTable() {
         <div className="contents">
           <div className={cn("hidden 2xl:block", isFormModalOpen && "2xl:hidden")}>{renderUserEditorPanel()}</div>
 
-          <Card className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)] 2xl:col-span-2">
+          <Card ref={detailRef} className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)] 2xl:col-span-2">
             <CardHeader>
               <CardTitle>{t.side.quickLinks}</CardTitle>
               <CardDescription>
