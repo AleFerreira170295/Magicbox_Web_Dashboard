@@ -86,7 +86,7 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
       <div
         aria-live="polite"
         aria-relevant="additions text"
-        className="pointer-events-none fixed bottom-4 right-4 z-[120] flex w-[min(420px,calc(100vw-2rem))] flex-col gap-3"
+        className="pointer-events-none fixed bottom-20 right-4 z-[120] flex w-[min(420px,calc(100vw-2rem))] flex-col gap-3"
       >
         {notifications.map((notification) => {
           const Icon = notification.tone === "success" ? CheckCircle2 : AlertTriangle;

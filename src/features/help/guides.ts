@@ -485,7 +485,7 @@ export const helpGuides: HelpGuide[] = [
         "Si la caja está conectada a otro teléfono, desconectala de ese primero.",
         "Si sigue sin conectar, apagá y encendé la caja con el botón.",
         "Si las partidas no suben, probá la sincronización por cable desde esta plataforma.",
-        "Si nada funciona, escribinos por WhatsApp o correo con el nombre de la caja.",
+        "Si nada funciona, hablá con el asistente de ayuda o escribinos a hello@magicbox.education con el nombre de la caja.",
       ],
       en: [
         "Check the box is on and charged, and that your phone's Bluetooth is on.",
@@ -493,7 +493,7 @@ export const helpGuides: HelpGuide[] = [
         "If the box is connected to another phone, disconnect it there first.",
         "If it still won't connect, turn the box off and on with the button.",
         "If games won't upload, try syncing by cable from this platform.",
-        "If nothing works, message us on WhatsApp or email with the box name.",
+        "If nothing works, ask the help assistant or email hello@magicbox.education with the box name.",
       ],
       pt: [
         "Verifique se a caixa está ligada e com bateria e se o Bluetooth do celular está ativo.",
@@ -501,7 +501,7 @@ export const helpGuides: HelpGuide[] = [
         "Se a caixa estiver conectada a outro celular, desconecte-a dele primeiro.",
         "Se continuar sem conectar, desligue e ligue a caixa pelo botão.",
         "Se as partidas não sobem, tente a sincronização por cabo nesta plataforma.",
-        "Se nada funcionar, fale conosco por WhatsApp ou e-mail com o nome da caixa.",
+        "Se nada funcionar, fale com o assistente de ajuda ou escreva para hello@magicbox.education com o nome da caixa.",
       ],
     },
   },
@@ -539,3 +539,6 @@ export function guideSearchText(guide: HelpGuide, language: AppLanguage) {
 }
 
 export const HELP_CENTER_PATH = "/ayuda";
+
+/** Correo de soporte. Se puede cambiar con NEXT_PUBLIC_SUPPORT_EMAIL. */
+export const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "hello@magicbox.education";
