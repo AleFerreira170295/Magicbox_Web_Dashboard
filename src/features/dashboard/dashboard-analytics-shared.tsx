@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLanguage, type AppLanguage } from "@/features/i18n/i18n-context";
+import { statTone } from "@/lib/stat-tone";
 
 export type DashboardDetailRow = {
   label: string;
@@ -232,7 +233,7 @@ export function DashboardMetricCard({
   }[tone];
 
   return (
-    <Card className={`${dashboardCardClassName} ${isActive ? "ring-2 ring-primary/20" : ""}`}>
+    <Card data-mb-stat={statTone(Icon)} className={`${dashboardCardClassName} ${isActive ? "ring-2 ring-primary/20" : ""}`}>
       <CardContent className="p-5">
         <div className="flex h-full items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
@@ -249,7 +250,7 @@ export function DashboardMetricCard({
               </>
             )}
           </div>
-          <div className={`rounded-2xl p-3 shadow-sm ${toneClass}`}>
+          <div data-mb-stat-icon className={`rounded-2xl p-3 shadow-sm ${toneClass}`}>
             <Icon className="size-5" />
           </div>
         </div>

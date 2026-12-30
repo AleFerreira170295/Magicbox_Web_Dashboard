@@ -64,7 +64,7 @@
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --font-sans: var(--font-jakarta);
-  --font-mono: var(--font-geist-mono);
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --radius-sm: 0.5rem;
   --radius-md: 0.75rem;
   --radius-lg: 1rem;
@@ -134,4 +134,81 @@ a {
 
 .container-shell {
   @apply w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12;
+}
+
+/* ---------------------------------------------------------------------------
+ * Tarjetas de cifras DS 2.0 (como en el portal de gestión): fondo blanco que
+ * pasa a un pastel del dominio y una forma de color en la esquina.
+ * Se activan con data-mb-stat="<tono>" sobre la tarjeta y data-mb-stat-icon
+ * sobre el contenedor del ícono.
+ * ------------------------------------------------------------------------- */
+.soft-panel[data-mb-stat] {
+  --stat-ink: var(--mb-blue);
+  --stat-bg: var(--mb-blue-bg);
+  --stat-shape: var(--mb-sky);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(135deg, #ffffff 0%, var(--stat-bg) 100%);
+  border-color: color-mix(in srgb, var(--stat-shape) 18%, var(--border));
+  box-shadow: var(--mb-shadow);
+  transition: box-shadow 180ms var(--mb-ease), transform 180ms var(--mb-ease);
+}
+.soft-panel[data-mb-stat]::after {
+  content: "";
+  position: absolute;
+  right: -22px;
+  bottom: -22px;
+  width: 84px;
+  height: 84px;
+  border-radius: 999px;
+  background: var(--stat-shape);
+  opacity: 0.28;
+  z-index: -1;
+}
+.soft-panel[data-mb-stat]:hover { box-shadow: var(--mb-shadow-hover); }
+.soft-panel[data-mb-stat="sky"] { --stat-ink: #0b6fa4; --stat-bg: #eaf6fd; --stat-shape: var(--mb-sky); }
+.soft-panel[data-mb-stat="mint"] { --stat-ink: var(--mb-green-ink); --stat-bg: var(--mb-green-bg); --stat-shape: var(--mb-mint); }
+.soft-panel[data-mb-stat="violet"] { --stat-ink: var(--mb-violet-ink); --stat-bg: var(--mb-violet-bg); --stat-shape: var(--mb-violet); }
+.soft-panel[data-mb-stat="amber"] { --stat-ink: var(--mb-amber-ink); --stat-bg: var(--mb-amber-bg); --stat-shape: var(--mb-yellow); }
+.soft-panel[data-mb-stat="coral"] { --stat-ink: var(--mb-coral-ink); --stat-bg: var(--mb-coral-bg); --stat-shape: var(--mb-coral); }
+[data-mb-stat] [data-mb-stat-icon] {
+  background: #ffffff !important;
+  color: var(--stat-ink) !important;
+  border: 1px solid color-mix(in srgb, var(--stat-shape) 22%, transparent) !important;
+  box-shadow: none !important;
+}
+
+/* Encabezado de página DS 2.0 (hero del portal). */
+.mb-hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid var(--border);
+  border-radius: 1.5rem;
+  background: linear-gradient(120deg, #ffffff 0%, #f4faff 55%, #e3f3fc 100%);
+  box-shadow: var(--mb-shadow);
+}
+.mb-hero::before,
+.mb-hero::after {
+  content: "";
+  position: absolute;
+  border-radius: 999px;
+  z-index: -1;
+}
+.mb-hero::before {
+  width: 220px;
+  height: 220px;
+  right: -40px;
+  top: -70px;
+  background: var(--mb-sky);
+  opacity: 0.22;
+}
+.mb-hero::after {
+  width: 150px;
+  height: 150px;
+  right: 150px;
+  bottom: -95px;
+  background: var(--mb-yellow);
+  opacity: 0.3;
 }

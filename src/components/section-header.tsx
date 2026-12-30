@@ -5,20 +5,21 @@ interface SectionHeaderProps {
   actions?: React.ReactNode;
 }
 
+/**
+ * Encabezado de página DS 2.0: la misma tarjeta con degradé y formas de color
+ * que el portal de gestión. Es el único título de la pantalla.
+ */
 export function SectionHeader({ eyebrow, title, description, actions }: SectionHeaderProps) {
   return (
-    <div className="flex min-w-0 flex-col gap-5 border-b border-border/70 pb-6 sm:flex-row sm:items-end sm:justify-between">
-      <div className="min-w-0 max-w-4xl">
+    <div className="mb-hero flex min-w-0 flex-col gap-5 px-6 py-6 sm:flex-row sm:items-center sm:justify-between md:px-8 md:py-7">
+      <div className="min-w-0 max-w-3xl">
         {eyebrow ? (
-          <p className="inline-flex items-center gap-2 rounded-full border border-primary/12 bg-primary/8 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-primary/90">
-            <span className="size-1.5 rounded-full bg-primary" />
-            {eyebrow}
-          </p>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">{eyebrow}</p>
         ) : null}
-        <h1 className="mt-3 text-3xl font-semibold tracking-[-0.04em] text-foreground sm:text-[2.5rem]">{title}</h1>
-        {description ? <p className="mt-3 max-w-3xl text-[15px] leading-7 text-muted-foreground sm:text-base">{description}</p> : null}
+        <h1 className="mt-1 text-[1.75rem] font-bold leading-tight tracking-[-0.02em] text-foreground sm:text-[2rem]">{title}</h1>
+        {description ? <p className="mt-2 max-w-2xl text-[15px] leading-6 text-muted-foreground">{description}</p> : null}
       </div>
-      {actions ? <div className="flex min-w-0 flex-wrap items-center gap-3">{actions}</div> : null}
+      {actions ? <div className="relative flex min-w-0 flex-wrap items-center gap-3">{actions}</div> : null}
     </div>
   );
 }
