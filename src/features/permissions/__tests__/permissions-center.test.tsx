@@ -184,7 +184,7 @@ describe("PermissionsCenter", () => {
   it("shows the scoped institution-admin mode when ACL reads are available", () => {
     renderPermissionsCenter();
 
-    expect(screen.getByText("Institution admin")).toBeInTheDocument();
+    expect(screen.getByText("Admin. institucional")).toBeInTheDocument();
     expect(screen.getByText("lectura institucional")).toBeInTheDocument();
     expect(screen.getByText("ACL legible")).toBeInTheDocument();
     expect(screen.getByText("features legibles")).toBeInTheDocument();
