@@ -212,3 +212,14 @@ a {
   background: var(--mb-yellow);
   opacity: 0.3;
 }
+
+/* Parte de la pantalla que acaba de actualizarse por un filtro o selección. */
+.mb-updated {
+  animation: mb-updated 1.3s var(--mb-ease);
+  outline: none;
+}
+@keyframes mb-updated {
+  0% { box-shadow: 0 0 0 0 rgba(8, 117, 209, 0); }
+  20% { box-shadow: 0 0 0 4px rgba(8, 117, 209, 0.22); }
+  100% { box-shadow: 0 0 0 0 rgba(8, 117, 209, 0); }
+}
