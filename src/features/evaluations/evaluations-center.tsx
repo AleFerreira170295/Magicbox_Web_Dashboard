@@ -19,6 +19,8 @@ import { useInstitutions } from "@/features/institutions/api";
 import { useClassGroups, useCreateEvaluation, useEvaluation, useEvaluationDetails, useEvaluations, useStudents } from "@/features/evaluations/api";
 import type { CreateEvaluationPayload, EvaluationRecord, EvaluationType, ScaleType } from "@/features/evaluations/types";
 import { cn, formatDateTime, getErrorMessage } from "@/lib/utils";
+import { statTone } from "@/lib/stat-tone";
+import { useRevealOnChange } from "@/lib/use-reveal-on-change";
 
 const evaluationTypes: EvaluationType[] = ["diagnostic", "formative", "summative", "observation", "other"];
 const scaleTypes: ScaleType[] = ["score", "percentage", "level", "pass_fail"];
@@ -223,7 +225,7 @@ function resultPercentage(result: EvaluationRecord["results"][number]) {
 
 function SummaryCard({ label, value, hint, icon: Icon }: { label: string; value: string; hint: string; icon: React.ComponentType<{ className?: string }> }) {
   return (
-    <Card className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
+    <Card data-mb-stat={statTone(Icon)} className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
       <CardContent className="flex min-h-40 items-center p-5">
         <div className="flex w-full items-start justify-between gap-4">
           <div className="min-w-0">
@@ -231,7 +233,7 @@ function SummaryCard({ label, value, hint, icon: Icon }: { label: string; value:
             <p className="mt-2 text-3xl font-semibold tracking-[-0.04em] text-foreground">{value}</p>
             <p className="mt-2 text-xs leading-5 text-muted-foreground">{hint}</p>
           </div>
-          <div className="rounded-2xl bg-primary/12 p-3 text-primary"><Icon className="size-5" /></div>
+          <div data-mb-stat-icon className="rounded-2xl bg-primary/12 p-3 text-primary"><Icon className="size-5" /></div>
         </div>
       </CardContent>
     </Card>
@@ -271,6 +273,8 @@ export function EvaluationsCenter() {
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [selectedEvaluationId, setSelectedEvaluationId] = useState<string | null>(null);
+  // Al elegir un elemento, la pantalla baja a su detalle.
+  const detailRef = useRevealOnChange<HTMLDivElement>([selectedEvaluationId], Boolean(selectedEvaluationId));
   const [selectedStudentId, setSelectedStudentId] = useState("");
   const [title, setTitle] = useState("");
   const [subject, setSubject] = useState("");
@@ -693,7 +697,7 @@ export function EvaluationsCenter() {
             </CardContent>
           </Card>
 
-          <Card className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
+          <Card ref={detailRef} className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
             <CardHeader><CardTitle>{t.detail.title}</CardTitle><CardDescription>{t.detail.desc}</CardDescription></CardHeader>
             <CardContent>
               {!selectedEvaluation ? (

@@ -62,10 +62,11 @@ describe("web onboarding tutorial", () => {
     const steps = getWebTutorialSteps(teacherUser);
 
     expect(steps).toHaveLength(4);
-    expect(steps[0]?.title).toMatch(/bienvenido/i);
-    expect(steps[1]?.href).toBe("/games");
-    expect(steps[2]?.href).toBe("/devices");
+    expect(steps[0]?.title).toMatch(/hola, teo/i);
+    expect(steps[1]?.href).toBe("/profiles");
+    expect(steps[2]?.href).toBe("/games");
     expect(steps[3]?.href).toBe("/syncs");
+    expect(steps.every((step) => step.guide)).toBe(true);
   });
 
   it("lets the user advance and complete the tutorial", () => {
@@ -74,10 +75,10 @@ describe("web onboarding tutorial", () => {
 
     render(<WebOnboardingTour user={teacherUser} onSkip={onSkip} onComplete={onComplete} />);
 
-    expect(screen.getByText(/bienvenido, teo/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /hola, teo/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /siguiente/i }));
-    expect(screen.getByRole("heading", { name: /^Partidas$/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /cargá tu grupo/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /siguiente/i }));
     fireEvent.click(screen.getByRole("button", { name: /siguiente/i }));

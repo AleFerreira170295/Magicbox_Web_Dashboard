@@ -36,6 +36,7 @@ import { useProfilesOverview } from "@/features/profiles/api";
 import { useSyncSessions } from "@/features/syncs/api";
 import { useUsers } from "@/features/users/api";
 import { formatDurationSeconds, getErrorMessage } from "@/lib/utils";
+import { RoleHomeOverview } from "@/features/dashboard/role-home";
 
 const teacherDashboardMessages: Record<AppLanguage, {
   header: { eyebrow: string; title: string; description: string };
@@ -44,19 +45,19 @@ const teacherDashboardMessages: Record<AppLanguage, {
   error: (message: string) => string;
 }> = {
   es: {
-    header: { eyebrow: "Docente", title: "Dashboard analítico del aula", description: "Esta home deja de ser una portada y pasa a ser un tablero de lectura rápida: actividad, acierto, tiempos, mazos usados, sincronización y señales claras para intervenir." },
+    header: { eyebrow: "Docente", title: "Tu aula", description: "Cómo viene tu grupo esta semana, qué conviene reforzar y qué alumnos no jugaron últimamente." },
     metrics: { games: "Partidas", turns: "Turnos jugados", success: "Acierto general", turnTime: "Tiempo promedio por turno", gameTime: "Duración promedio por partida", devices: "Dispositivos", users: "Usuarios", profiles: "Perfiles", gamesHint: "Volumen total de sesiones registradas en el contexto docente.", turnsHint: "Interacciones reales registradas en la muestra.", successHint: "Porcentaje de turnos correctos para lectura rápida de desempeño.", turnTimeHint: "Señal simple de ritmo de respuesta y carga cognitiva.", gameTimeHint: "Tiempo acumulado por sesión usando los turnos registrados.", devicesHint: "Parque disponible para operar la jornada.", usersHint: "Padrón docente o institucional asociado a esta vista.", profilesHint: "Perfiles o estudiantes que ya aparecen en la lectura del aula." },
     charts: { activity: "Actividad reciente", activityDesc: "Cruza partidas y turnos por fecha para ver si la jornada viene cargada, plana o con caídas puntuales.", decks: "Mazos más usados", decksDesc: "Qué contenidos aparecen más en la actividad del aula.", usersByRole: "Usuarios por rol", usersByRoleDesc: "Cómo se reparte hoy la actividad entre los tipos de usuario que participan de la experiencia.", profileCoverage: "Cobertura de perfiles", profileCoverageDesc: "Lectura rápida de perfiles activos, con binding y con sesiones reales dentro del aula.", userRecency: "Recencia del padrón", userRecencyDesc: "Qué parte de los usuarios tuvo login reciente y qué parte sigue fría o sin señales de acceso.", profileAge: "Perfiles por categoría", profileAgeDesc: "Cohortes por categoría etaria para entender rápidamente a qué tramo del aula responde más la actividad.", syncSources: "Fuentes de sincronización", syncSourcesDesc: "Cómo está entrando la actividad: útil para detectar dependencia de una sola fuente o huecos de captura.", profileRecency: "Recencia de perfiles", profileRecencyDesc: "Qué tan recientes son las últimas sesiones por perfil para detectar cohortes activas, tibias o inactivas.", todayFocus: "Qué conviene mirar hoy", todayFocusDesc: "Alertas priorizadas para no tener que entrar a ciegas a cada módulo.", noAlerts: "No aparecen alertas fuertes ahora mismo. La actividad se ve razonablemente sana." },
     error: (message) => `No pude cargar una parte del dashboard docente: ${message}`,
   },
   en: {
-    header: { eyebrow: "Teacher", title: "Classroom analytics dashboard", description: "This home stops being a cover and becomes a quick-read board: activity, success, timing, deck usage, sync, and clear intervention signals." },
+    header: { eyebrow: "Teacher", title: "Your classroom", description: "How your group is doing this week, what to reinforce, and which students haven't played lately." },
     metrics: { games: "Games", turns: "Played turns", success: "Overall success", turnTime: "Average turn time", gameTime: "Average game duration", devices: "Devices", users: "Users", profiles: "Profiles", gamesHint: "Total session volume recorded in the teacher context.", turnsHint: "Real interactions recorded in the sample.", successHint: "Percentage of correct turns for quick performance reading.", turnTimeHint: "Simple signal of response pace and cognitive load.", gameTimeHint: "Accumulated time per session using recorded turns.", devicesHint: "Available fleet to run the day.", usersHint: "Teacher or institutional roster linked to this view.", profilesHint: "Profiles or students already appearing in the classroom reading." },
     charts: { activity: "Recent activity", activityDesc: "Crosses games and turns by date to see whether the day is busy, flat, or dropping at specific points.", decks: "Most used decks", decksDesc: "Which content appears most in classroom activity.", usersByRole: "Users by role", usersByRoleDesc: "How activity is distributed today among the user types taking part in the experience.", profileCoverage: "Profile coverage", profileCoverageDesc: "Quick read of active profiles, with bindings and real sessions inside the classroom.", userRecency: "Roster recency", userRecencyDesc: "Which users logged in recently and which ones remain cold or without access signals.", profileAge: "Profiles by category", profileAgeDesc: "Cohorts by age category to quickly understand which classroom segment responds most.", syncSources: "Sync sources", syncSourcesDesc: "How activity is coming in: useful to detect dependency on a single source or capture gaps.", profileRecency: "Profile recency", profileRecencyDesc: "How recent the last sessions are by profile to detect active, warm, or inactive cohorts.", todayFocus: "What deserves attention today", todayFocusDesc: "Prioritized alerts so you don't have to enter each module blindly.", noAlerts: "No strong alerts appear right now. Activity looks reasonably healthy." },
     error: (message) => `I couldn't load part of the teacher dashboard: ${message}`,
   },
   pt: {
-    header: { eyebrow: "Docente", title: "Dashboard analítico da sala", description: "Esta home deixa de ser uma capa e vira um painel de leitura rápida: atividade, acerto, tempos, baralhos usados, sincronização e sinais claros para intervir." },
+    header: { eyebrow: "Docente", title: "Sua sala", description: "Como vai sua turma esta semana, o que convém reforçar e quais alunos não jogaram ultimamente." },
     metrics: { games: "Partidas", turns: "Turnos jogados", success: "Acerto geral", turnTime: "Tempo médio por turno", gameTime: "Duração média por partida", devices: "Dispositivos", users: "Usuários", profiles: "Perfis", gamesHint: "Volume total de sessões registradas no contexto docente.", turnsHint: "Interações reais registradas na amostra.", successHint: "Percentual de turnos corretos para leitura rápida de desempenho.", turnTimeHint: "Sinal simples de ritmo de resposta e carga cognitiva.", gameTimeHint: "Tempo acumulado por sessão usando os turnos registrados.", devicesHint: "Parque disponível para operar a jornada.", usersHint: "Cadastro docente ou institucional associado a esta visão.", profilesHint: "Perfis ou estudantes que já aparecem na leitura da sala." },
     charts: { activity: "Atividade recente", activityDesc: "Cruza partidas e turnos por data para ver se a jornada vem carregada, plana ou com quedas pontuais.", decks: "Baralhos mais usados", decksDesc: "Quais conteúdos aparecem mais na atividade da sala.", usersByRole: "Usuários por papel", usersByRoleDesc: "Como a atividade se distribui hoje entre os tipos de usuário que participam da experiência.", profileCoverage: "Cobertura de perfis", profileCoverageDesc: "Leitura rápida de perfis ativos, com binding e com sessões reais dentro da sala.", userRecency: "Recência do cadastro", userRecencyDesc: "Que parte dos usuários teve login recente e que parte segue fria ou sem sinais de acesso.", profileAge: "Perfis por categoria", profileAgeDesc: "Coortes por categoria etária para entender rapidamente a que faixa da sala a atividade responde mais.", syncSources: "Fontes de sincronização", syncSourcesDesc: "Como a atividade está entrando: útil para detectar dependência de uma única fonte ou lacunas de captura.", profileRecency: "Recência de perfis", profileRecencyDesc: "Quão recentes são as últimas sessões por perfil para detectar coortes ativas, mornas ou inativas.", todayFocus: "O que convém olhar hoje", todayFocusDesc: "Alertas priorizados para não precisar entrar às cegas em cada módulo.", noAlerts: "Não aparecem alertas fortes agora. A atividade parece razoavelmente saudável." },
     error: (message) => `Não consegui carregar parte do dashboard docente: ${message}`,
@@ -312,7 +313,7 @@ export function TeacherDashboard() {
           source: (value: string) => `Fuente ${value}`,
           unknown: "desconocida",
         };
-  const { tokens } = useAuth();
+  const { tokens, user } = useAuth();
   const [selectedDetail, setSelectedDetail] = useState<{ kind: string; label: string } | null>(null);
   const { getRange: getModuleRange, setRange: setModuleRange } = useDashboardModuleControls();
   const gamesQuery = useGames(tokens?.accessToken);
@@ -647,6 +648,18 @@ export function TeacherDashboard() {
         title={t.header.title}
         description={t.header.description}
       />
+
+      <RoleHomeOverview
+        role="teacher"
+        games={games}
+        syncs={syncs}
+        devicesCount={devices.length}
+        profilesCount={profiles.length}
+        isLoading={gamesQuery.isLoading || syncsQuery.isLoading || devicesQuery.isLoading}
+        userId={user?.id}
+      />
+
+      <h2 className="pt-2 text-xl font-bold tracking-[-0.02em] text-foreground">{language === "en" ? "All the data" : language === "pt" ? "Todos os dados" : "Todos los datos"}</h2>
 
       {detailPanel ? (
         <DashboardDetailPanel

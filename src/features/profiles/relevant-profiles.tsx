@@ -25,6 +25,9 @@ import { deleteHomeProfile, useProfilesOverview } from "@/features/profiles/api"
 import { buildProfileDetailHref } from "@/features/profiles/profile-route";
 import { deleteStudent, useStudents } from "@/features/students/api";
 import { cn, formatDateTime, getErrorMessage } from "@/lib/utils";
+import { statTone } from "@/lib/stat-tone";
+import { useRevealOnChange } from "@/lib/use-reveal-on-change";
+import { ListEmptyState } from "@/components/list-empty-state";
 
 type ProfilesFocusFilter = "all" | "no_avatar" | "no_cards" | "no_sessions" | "no_owner" | "institution_linked";
 type RelevantEntityKind = "home-profile" | "student";
@@ -72,7 +75,7 @@ function SummaryCard({
   icon: ComponentType<{ className?: string }>;
 }) {
   return (
-    <Card className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
+    <Card data-mb-stat={statTone(Icon)} className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
       <CardContent className="p-5">
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -80,7 +83,7 @@ function SummaryCard({
             <p className="mt-2 text-3xl font-semibold tracking-tight text-foreground">{value}</p>
             {hint ? <p className="mt-2 text-sm leading-6 text-muted-foreground">{hint}</p> : null}
           </div>
-          <div className="rounded-2xl bg-primary/12 p-3 text-primary">
+          <div data-mb-stat-icon className="rounded-2xl bg-primary/12 p-3 text-primary">
             <Icon className="size-5" />
           </div>
         </div>
@@ -128,6 +131,8 @@ export function RelevantProfiles() {
   const [institutionFilter, setInstitutionFilter] = useState<string | null>(null);
   const [activityFilter, setActivityFilter] = useState<"all" | "active" | "inactive">("all");
   const [focusFilter, setFocusFilter] = useState<ProfilesFocusFilter>("all");
+  // Al cambiar un filtro, la pantalla baja a los resultados.
+  const resultsRef = useRevealOnChange<HTMLDivElement>([institutionFilter, activityFilter, focusFilter]);
   const [selectedEntityIds, setSelectedEntityIds] = useState<Set<string>>(new Set());
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const queryClient = useQueryClient();
@@ -455,7 +460,7 @@ export function RelevantProfiles() {
   return (
     <div className="space-y-6">
       <SectionHeader
-        eyebrow={isInstitutionScopedView ? (isDirectorView ? "Director" : "Institution admin") : "Perfiles y estudiantes"}
+        eyebrow={isInstitutionScopedView ? (isDirectorView ? "Dirección" : "Admin. institucional") : "Perfiles y estudiantes"}
         title="Profiles"
         description={
           isInstitutionScopedView
@@ -471,7 +476,7 @@ export function RelevantProfiles() {
               <Input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Filtrar por perfil, estudiante, owner, institución, documento, tarjeta o grupo"
+                placeholder="Buscar por perfil, estudiante, responsable, institución, documento, tarjeta o grupo"
                 className="w-full pl-9"
               />
             </div>
@@ -548,14 +553,14 @@ export function RelevantProfiles() {
         </CardContent>
       </Card>
 
-      <Card className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
+      <Card ref={resultsRef} className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
           <CardHeader>
             <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
               <div>
                 <CardTitle>{isDirectorView ? "Perfiles y estudiantes para seguimiento" : "Listado de perfiles y estudiantes"}</CardTitle>
                 <CardDescription>
                   {isDirectorView
-                    ? "Seleccioná un registro para revisar owner, contexto institucional y señales de actividad."
+                    ? "Elegí un perfil para ver su responsable, su institución y su actividad."
                     : "Seleccioná un registro para revisar ownership, contexto institucional y actividad reciente."}
                 </CardDescription>
               </div>
@@ -633,10 +638,12 @@ export function RelevantProfiles() {
                 <TableBody>
                   {filtered.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={7} className="py-10 text-center text-sm text-muted-foreground">
-                        {isInstitutionScopedView
-                          ? "No hay perfiles ni estudiantes dentro de la institución actual."
-                          : "No hay perfiles ni estudiantes para mostrar."}
+                      <TableCell colSpan={7} className="p-0">
+                        <ListEmptyState
+                          screen="profiles"
+                          filtered={entities.length > 0}
+                          onClearFilters={() => { setQuery(""); setFocusFilter("all"); setActivityFilter("all"); }}
+                        />
                       </TableCell>
                     </TableRow>
                   ) : (

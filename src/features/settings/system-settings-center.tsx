@@ -28,6 +28,7 @@ import { activateOtaRelease, createOtaRelease, useOtaRelease, useOtaReleases } f
 import type { OtaHardware, OtaReleaseRecord } from "@/features/settings/types";
 import { appConfig } from "@/lib/api/config";
 import { formatDateTime, getErrorMessage } from "@/lib/utils";
+import { statTone } from "@/lib/stat-tone";
 
 const settingsMessages: Record<AppLanguage, {
   header: { eyebrow: string; title: string; description: string };
@@ -42,10 +43,10 @@ const settingsMessages: Record<AppLanguage, {
   acl: { title: string; description: string; lastHealth: string; visibleFeatures: string; visibleActions: string; none: string };
 }> = {
   es: {
-    header: { eyebrow: "Configuración global", title: "Configuración del sistema", description: "Centro operativo global con runtime efectivo, catálogo ACL y publicación OTA completa para firmware BIN sin romper el contrato que ya consume la app móvil." },
+    header: { eyebrow: "Configuración global", title: "Configuración del sistema", description: "Ajustes generales del sistema y publicación de nuevas versiones del firmware de las cajas." },
     summaries: { environment: "Entorno", readiness: "Readiness", features: "Features", actions: "Acciones", ota: "OTA", yes: "sí", no: "no" },
     errors: { invalidSession: "Sesión inválida.", selectBin: "Seleccioná un BIN antes de publicar.", publishSuccess: (version) => `Release ${version} publicada correctamente.`, activateSuccess: (version) => `Rollback/publicación activada en ${version}.`, loadError: (message) => `No pude cargar una parte de la configuración efectiva: ${message}` },
-    runtime: { runtime: "Runtime real", otaEditor: "Editor OTA", superadmin: "Superadmin", heroTitle: "Settings ahora puede publicar firmware BIN, sostener historial y reactivar releases sin tocar a mano el manifest que consume la app.", heroDescription: "El contrato legado se mantiene: la app sigue leyendo el mismo manifest OTA, pero ahora el backend puede resolverlo desde releases persistidas y el dashboard administra ese ciclo completo.", runtimeLabel: "Runtime", aclLabel: "ACL catalog", otaLabel: "OTA", noRelease: "sin release configurada" },
+    runtime: { runtime: "Runtime real", otaEditor: "Editor OTA", superadmin: "Superadmin", heroTitle: "Publicá una versión nueva del firmware, revisá el historial y volvé a una versión anterior si hace falta.", heroDescription: "La app ofrece la actualización a las cajas automáticamente a partir de la versión que dejes activa acá.", runtimeLabel: "Runtime", aclLabel: "ACL catalog", otaLabel: "OTA", noRelease: "sin release configurada" },
     context: { title: "Contexto efectivo actual", description: "Valores reales que hoy gobiernan el dashboard y el backend disponible.", appName: "Nombre de la app", apiBaseUrl: "API base URL", defaultRole: "Rol por defecto", currentSession: "Sesión actual", noEmail: "Sin email" },
     cards: { auth: "Autenticación y acceso", authDesc: (roles, permissions) => `${roles} roles y ${permissions} permisos efectivos en la sesión actual.`, sync: "Sincronización y operación", syncDesc: (readiness, degraded) => `Readiness ${readiness}, checks degradados ${degraded}.`, featureFlags: "Feature flags y comportamiento", featureFlagsDesc: (features, actions) => `${features} features y ${actions} acciones ACL visibles.`, ota: "Publicación OTA", otaDesc: (releases, channel) => `${releases} releases visibles y canal activo ${channel}.`, connected: "Conectado", empty: "Vacío", healthy: "Sano", review: "Revisar", cataloged: "Catalogado", published: "Publicado", pending: "Pendiente" },
     policy: { title: "Política OTA efectiva", description: "Lectura directa del manifest que ve hoy la app móvil.", channel: "Canal", latestVersion: "Versión latest", minimumSupported: "Mínima soportada", download: "Descarga", notes: "Notas", noRelease: "sin release", noPublicUrl: "sin URL pública", noNotes: "sin notas" },
@@ -54,10 +55,10 @@ const settingsMessages: Record<AppLanguage, {
     acl: { title: "Catálogo ACL actual", description: "Primera lectura útil para entender qué parte del sistema ya está formalizada a nivel de permisos.", lastHealth: "Último health básico", visibleFeatures: "Features visibles", visibleActions: "Actions visibles", none: "ninguna" },
   },
   en: {
-    header: { eyebrow: "Global settings", title: "System settings", description: "Global operations center with effective runtime, ACL catalog, and full OTA publishing for BIN firmware without breaking the contract already used by the mobile app." },
+    header: { eyebrow: "Global settings", title: "System settings", description: "General system settings and publishing of new firmware versions for the boxes." },
     summaries: { environment: "Environment", readiness: "Readiness", features: "Features", actions: "Actions", ota: "OTA", yes: "yes", no: "no" },
     errors: { invalidSession: "Invalid session.", selectBin: "Select a BIN before publishing.", publishSuccess: (version) => `Release ${version} published successfully.`, activateSuccess: (version) => `Rollback/publication activated on ${version}.`, loadError: (message) => `I couldn't load part of the effective configuration: ${message}` },
-    runtime: { runtime: "Real runtime", otaEditor: "OTA editor", superadmin: "Superadmin", heroTitle: "Settings can now publish BIN firmware, keep history, and reactivate releases without manually touching the manifest consumed by the app.", heroDescription: "The legacy contract stays intact: the app still reads the same OTA manifest, but now the backend can resolve it from persisted releases and the dashboard manages that full cycle.", runtimeLabel: "Runtime", aclLabel: "ACL catalog", otaLabel: "OTA", noRelease: "no configured release" },
+    runtime: { runtime: "Real runtime", otaEditor: "OTA editor", superadmin: "Superadmin", heroTitle: "Publish a new firmware version, review the history, and roll back to an earlier version if needed.", heroDescription: "The app offers the update to the boxes automatically, based on the version you leave active here.", runtimeLabel: "Runtime", aclLabel: "ACL catalog", otaLabel: "OTA", noRelease: "no configured release" },
     context: { title: "Current effective context", description: "Real values currently governing the dashboard and the available backend.", appName: "App name", apiBaseUrl: "API base URL", defaultRole: "Default role", currentSession: "Current session", noEmail: "No email" },
     cards: { auth: "Authentication and access", authDesc: (roles, permissions) => `${roles} roles and ${permissions} effective permissions in the current session.`, sync: "Sync and operation", syncDesc: (readiness, degraded) => `Readiness ${readiness}, degraded checks ${degraded}.`, featureFlags: "Feature flags and behavior", featureFlagsDesc: (features, actions) => `${features} features and ${actions} visible ACL actions.`, ota: "OTA publishing", otaDesc: (releases, channel) => `${releases} visible releases and active channel ${channel}.`, connected: "Connected", empty: "Empty", healthy: "Healthy", review: "Review", cataloged: "Cataloged", published: "Published", pending: "Pending" },
     policy: { title: "Effective OTA policy", description: "Direct read of the manifest currently seen by the mobile app.", channel: "Channel", latestVersion: "Latest version", minimumSupported: "Minimum supported", download: "Download", notes: "Notes", noRelease: "no release", noPublicUrl: "no public URL", noNotes: "no notes" },
@@ -66,10 +67,10 @@ const settingsMessages: Record<AppLanguage, {
     acl: { title: "Current ACL catalog", description: "First useful read to understand which part of the system is already formalized at the permissions level.", lastHealth: "Last basic health", visibleFeatures: "Visible features", visibleActions: "Visible actions", none: "none" },
   },
   pt: {
-    header: { eyebrow: "Configuração global", title: "Configuração do sistema", description: "Centro operacional global com runtime efetivo, catálogo ACL e publicação OTA completa para firmware BIN sem quebrar o contrato que o app móvel já consome." },
+    header: { eyebrow: "Configuração global", title: "Configuração do sistema", description: "Ajustes gerais do sistema e publicação de novas versões do firmware das caixas." },
     summaries: { environment: "Ambiente", readiness: "Readiness", features: "Features", actions: "Ações", ota: "OTA", yes: "sim", no: "não" },
     errors: { invalidSession: "Sessão inválida.", selectBin: "Selecione um BIN antes de publicar.", publishSuccess: (version) => `Release ${version} publicada com sucesso.`, activateSuccess: (version) => `Rollback/publicação ativada em ${version}.`, loadError: (message) => `Não consegui carregar parte da configuração efetiva: ${message}` },
-    runtime: { runtime: "Runtime real", otaEditor: "Editor OTA", superadmin: "Superadmin", heroTitle: "Settings agora pode publicar firmware BIN, manter histórico e reativar releases sem mexer manualmente no manifest consumido pelo app.", heroDescription: "O contrato legado continua: o app segue lendo o mesmo manifest OTA, mas agora o backend pode resolvê-lo a partir de releases persistidas e o dashboard administra esse ciclo completo.", runtimeLabel: "Runtime", aclLabel: "ACL catalog", otaLabel: "OTA", noRelease: "sem release configurada" },
+    runtime: { runtime: "Runtime real", otaEditor: "Editor OTA", superadmin: "Superadmin", heroTitle: "Publique uma nova versão do firmware, revise o histórico e volte a uma versão anterior se precisar.", heroDescription: "O app oferece a atualização às caixas automaticamente a partir da versão que você deixar ativa aqui.", runtimeLabel: "Runtime", aclLabel: "ACL catalog", otaLabel: "OTA", noRelease: "sem release configurada" },
     context: { title: "Contexto efetivo atual", description: "Valores reais que hoje governam o dashboard e o backend disponível.", appName: "Nome do app", apiBaseUrl: "API base URL", defaultRole: "Papel padrão", currentSession: "Sessão atual", noEmail: "Sem email" },
     cards: { auth: "Autenticação e acesso", authDesc: (roles, permissions) => `${roles} papéis e ${permissions} permissões efetivas na sessão atual.`, sync: "Sincronização e operação", syncDesc: (readiness, degraded) => `Readiness ${readiness}, checks degradados ${degraded}.`, featureFlags: "Feature flags e comportamento", featureFlagsDesc: (features, actions) => `${features} features e ${actions} ações ACL visíveis.`, ota: "Publicação OTA", otaDesc: (releases, channel) => `${releases} releases visíveis e canal ativo ${channel}.`, connected: "Conectado", empty: "Vazio", healthy: "Saudável", review: "Revisar", cataloged: "Catalogado", published: "Publicado", pending: "Pendente" },
     policy: { title: "Política OTA efetiva", description: "Leitura direta do manifest que o app móvel vê hoje.", channel: "Canal", latestVersion: "Versão latest", minimumSupported: "Mínima suportada", download: "Download", notes: "Notas", noRelease: "sem release", noPublicUrl: "sem URL pública", noNotes: "sem notas" },
@@ -91,7 +92,7 @@ function SummaryCard({
   icon: ComponentType<{ className?: string }>;
 }) {
   return (
-    <Card className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
+    <Card data-mb-stat={statTone(Icon)} className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
       <CardContent className="p-5">
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -99,7 +100,7 @@ function SummaryCard({
             <p className="mt-2 text-3xl font-semibold tracking-tight text-foreground">{value}</p>
             {hint ? <p className="mt-2 text-sm leading-6 text-muted-foreground">{hint}</p> : null}
           </div>
-          <div className="rounded-2xl bg-primary/12 p-3 text-primary">
+          <div data-mb-stat-icon className="rounded-2xl bg-primary/12 p-3 text-primary">
             <Icon className="size-5" />
           </div>
         </div>

@@ -9,10 +9,10 @@ import {
   BarChart3,
   Building2,
   Cable,
-  ChevronRight,
   ClipboardCheck,
   Database,
   KeyRound,
+  LifeBuoy,
   LogOut,
   Settings,
   ShieldAlert,
@@ -32,7 +32,10 @@ import { LanguageSwitcher } from "@/features/i18n/language-switcher";
 import type { AppRole } from "@/features/auth/types";
 import { completeTutorial, hasCompletedTutorial } from "@/features/tutorial/storage";
 import { WebOnboardingTour } from "@/features/tutorial/web-onboarding-tour";
-import { appConfig } from "@/lib/api/config";
+import { HelpButton, useHelpCopy } from "@/features/help/help-components";
+import { HelpAssistant } from "@/features/help/help-assistant";
+import { GlobalSearch } from "@/components/global-search";
+import { HELP_CENTER_PATH } from "@/features/help/guides";
 import { cn } from "@/lib/utils";
 
 type NavigationRole = AppRole;
@@ -193,6 +196,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { user, logout } = useAuth();
   const { t } = useLanguage();
+  const { h } = useHelpCopy();
   const [isTutorialOpen, setIsTutorialOpen] = useState(false);
   const experienceMeta = getExperienceMeta(user, t.appShell.experienceMeta);
   const navigation = useMemo(() => buildNavigation(t), [t]);
@@ -219,6 +223,11 @@ export function AppShell({ children }: { children: ReactNode }) {
     [visibleNavigation],
   );
 
+  const searchScreens = useMemo(
+    () => visibleNavigation.map((item) => ({ href: item.href, label: item.label, summary: item.summary })),
+    [visibleNavigation],
+  );
+
   const currentItem = useMemo(
     () =>
       visibleNavigation
@@ -236,56 +245,36 @@ export function AppShell({ children }: { children: ReactNode }) {
     setIsTutorialOpen(false);
   }
 
+  const initials = (user?.fullName || user?.email || "M").trim().charAt(0).toUpperCase();
+  const roleLabel = user?.roles?.length ? (t.appShell.roleLabels[user.roles[0]] ?? user.roles[0]) : null;
+
+  async function handleLogout() {
+    await logout();
+    router.replace("/login");
+  }
+
   return (
     <AuthGuard>
       <div className="min-h-screen bg-background">
         {tutorialVisible ? <WebOnboardingTour user={user} onSkip={finishTutorial} onComplete={finishTutorial} /> : null}
 
-        <div className="grid min-h-screen xl:grid-cols-[clamp(248px,22vw,320px)_minmax(0,1fr)]">
-          <aside className="hidden border-r border-border/70 bg-white/92 text-sidebar-foreground xl:block">
-            <div className="sticky top-0 flex h-screen flex-col overflow-y-auto px-5 py-5">
-              <div className="rounded-[28px] border border-border/80 bg-[linear-gradient(180deg,rgba(255,255,255,0.98),rgba(242,248,253,0.95))] px-5 py-6 shadow-[0_18px_44px_rgba(33,59,87,0.08)]">
-                <div className="flex items-start gap-4">
-                  <BrandLogo variant="icon" className="w-14 shrink-0" />
-                  <div className="min-w-0">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-primary">MagicBox</p>
-                    <p className="mt-1 text-xl font-semibold tracking-[-0.03em] text-foreground">{t.appShell.desktopTitle}</p>
-                  </div>
-                </div>
+        <div className="grid min-h-screen xl:grid-cols-[248px_minmax(0,1fr)]">
+          {/* Menú lateral DS 2.0: igual que el portal de gestión. */}
+          <aside className="hidden border-r border-border bg-sidebar text-sidebar-foreground xl:block">
+            <div className="sticky top-0 flex h-screen flex-col px-3 py-5">
+              <Link href="/dashboard" className="flex items-center gap-2.5 px-2" aria-label="MagicBox">
+                <BrandLogo variant="icon" className="w-8" />
+                <BrandLogo className="w-[104px]" />
+                {roleLabel ? (
+                  <span className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-semibold capitalize text-muted-foreground">{roleLabel}</span>
+                ) : null}
+              </Link>
 
-                <div className="mt-5 rounded-[22px] border border-border/80 bg-secondary/45 p-4">
-                  <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                    <Sparkles className="size-4 text-primary" />
-                    {experienceMeta.title}
-                  </div>
-                </div>
-
-                {hasTutorialPending ? (
-                  <div className="mt-4 rounded-[22px] border border-primary/14 bg-primary/7 p-4">
-                    <div className="flex items-center justify-between gap-3">
-                      <div>
-                        <p className="text-sm font-semibold text-foreground">{t.appShell.tutorialAvailable}</p>
-                        <p className="mt-1 text-sm leading-6 text-muted-foreground">{t.appShell.tutorialDeferred}</p>
-                      </div>
-                      <Badge>{t.appShell.newBadge}</Badge>
-                    </div>
-                    <Button type="button" variant="outline" size="sm" className="mt-4 w-full" onClick={() => setIsTutorialOpen(true)}>
-                      {t.appShell.viewTutorial}
-                    </Button>
-                  </div>
-                ) : (
-                  <Button type="button" variant="ghost" size="sm" className="mt-4 w-full justify-start" onClick={() => setIsTutorialOpen(true)}>
-                    <Sparkles className="size-4 text-primary" />
-                    {t.appShell.reopenTutorial}
-                  </Button>
-                )}
-              </div>
-
-              <nav className="mt-6 flex-1 space-y-5">
+              <nav className="mt-7 flex-1 space-y-5 overflow-y-auto" aria-label={t.appShell.desktopTitle}>
                 {groupedNavigation.map((group) => (
                   <div key={group.section}>
-                    <p className="px-3 text-[11px] font-semibold uppercase tracking-[0.22em] text-foreground/45">{t.appShell.sections[group.section]}</p>
-                    <div className="mt-2 space-y-1.5">
+                    <p className="px-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{t.appShell.sections[group.section]}</p>
+                    <div className="mt-1.5 space-y-0.5">
                       {group.items.map((item) => {
                         const Icon = item.icon;
                         const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -293,29 +282,16 @@ export function AppShell({ children }: { children: ReactNode }) {
                           <Link
                             key={item.href}
                             href={item.href}
+                            aria-current={active ? "page" : undefined}
                             className={cn(
-                              "group flex items-center gap-3 rounded-[22px] border px-4 py-3 transition-all",
+                              "flex min-h-10 items-center gap-3 rounded-xl px-3 text-[15px] font-medium transition-colors duration-150",
                               active
-                                ? "border-primary/18 bg-primary/10 shadow-[0_16px_34px_rgba(71,185,239,0.12)]"
-                                : "border-transparent text-foreground/80 hover:border-border/80 hover:bg-white hover:text-foreground hover:shadow-[0_10px_22px_rgba(33,59,87,0.05)]",
+                                ? "bg-secondary text-primary"
+                                : "text-foreground/80 hover:bg-muted hover:text-foreground",
                             )}
                           >
-                            <span
-                              className={cn(
-                                "flex size-10 shrink-0 items-center justify-center rounded-2xl border",
-                                active
-                                  ? "border-primary/12 bg-white text-primary"
-                                  : "border-border/70 bg-secondary/45 text-foreground/65 group-hover:text-foreground",
-                              )}
-                            >
-                              <Icon className="size-4" />
-                            </span>
-                            <span className="min-w-0 flex-1">
-                              <span className="flex items-center gap-2 text-[15px] font-semibold leading-5 text-foreground">
-                                {item.label}
-                                {active ? <span className="size-1.5 rounded-full bg-primary" /> : null}
-                              </span>
-                            </span>
+                            <Icon className={cn("size-[18px] shrink-0", active ? "text-primary" : "text-muted-foreground")} />
+                            <span className="min-w-0 truncate">{item.label}</span>
                           </Link>
                         );
                       })}
@@ -324,65 +300,70 @@ export function AppShell({ children }: { children: ReactNode }) {
                 ))}
               </nav>
 
-              <div className="mt-6 rounded-[24px] border border-border/80 bg-white/90 px-4 py-4 text-xs text-muted-foreground shadow-[0_12px_28px_rgba(33,59,87,0.05)]">
-                <p className="font-semibold uppercase tracking-[0.18em] text-foreground/60">{t.appShell.apiBase}</p>
-                <p className="mt-2 break-all leading-5 text-foreground">{appConfig.apiBaseUrl}</p>
+              <button
+                type="button"
+                onClick={() => setIsTutorialOpen(true)}
+                className="mt-4 flex min-h-10 items-center gap-3 rounded-xl px-3 text-left text-[14px] font-medium text-foreground/80 transition-colors hover:bg-muted"
+              >
+                <Sparkles className="size-[18px] text-primary" />
+                <span className="flex-1">{hasTutorialPending ? t.appShell.viewTutorial : t.appShell.reopenTutorial}</span>
+                {hasTutorialPending ? <Badge>{t.appShell.newBadge}</Badge> : null}
+              </button>
+
+              <Link
+                href={HELP_CENTER_PATH}
+                className="flex min-h-10 items-center gap-3 rounded-xl px-3 text-left text-[14px] font-medium text-foreground/80 transition-colors hover:bg-muted"
+              >
+                <LifeBuoy className="size-[18px] text-primary" />
+                <span className="flex-1">{h.helpCenter}</span>
+              </Link>
+
+              <div className="mt-3 flex items-center gap-3 border-t border-border px-2 pt-4">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--mb-violet-bg)] text-sm font-semibold text-[var(--mb-violet-ink)]">
+                  {initials}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-foreground">{user?.fullName || user?.email}</p>
+                  <p className="truncate text-xs text-muted-foreground">{experienceMeta.title}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  aria-label={t.appShell.logout}
+                  title={t.appShell.logout}
+                  className="flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  <LogOut className="size-4" />
+                </button>
               </div>
             </div>
           </aside>
 
           <div className="flex min-h-screen min-w-0 flex-col">
-            <header className="sticky top-0 z-20 border-b border-border/70 bg-background/88 backdrop-blur-xl">
-              <div className="container-shell flex min-w-0 flex-col gap-4 py-4 lg:flex-row lg:items-center lg:justify-between">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-foreground/45">
-                    <span>MagicBox</span>
-                    {currentItem ? (
-                      <>
-                        <ChevronRight className="size-3" />
-                        <span>{t.appShell.sections[currentItem.section]}</span>
-                      </>
-                    ) : null}
-                  </div>
-                  <div className="mt-2 flex flex-wrap items-center gap-3">
-                    <h1 className="text-2xl font-semibold tracking-[-0.04em] text-foreground lg:text-[2rem]">
-                      {currentItem?.label || user?.fullName || "MagicBox"}
-                    </h1>
-                    {currentItem ? <Badge variant="outline">{t.appShell.activeScreen}</Badge> : null}
-                  </div>
-                </div>
+            {/* Escritorio: ayuda de la pantalla e idioma. El título lo pone cada pantalla. */}
+            <div className="container-shell hidden items-center justify-end gap-2 pt-5 xl:flex">
+              <div className="mr-auto"><GlobalSearch screens={searchScreens} /></div>
+              <HelpButton />
+              <LanguageSwitcher className="rounded-xl border border-border bg-white px-3 py-1.5" />
+            </div>
 
-                <div className="flex min-w-0 flex-col gap-3 lg:items-end">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <LanguageSwitcher className="rounded-full border border-border/80 bg-white/95 px-3 py-2 shadow-[0_10px_24px_rgba(33,59,87,0.08)]" />
-                    {user?.roles?.map((role) => (
-                      <Badge key={role} variant="secondary" className="bg-white">
-                        {t.appShell.roleLabels[role] ?? role}
-                      </Badge>
-                    ))}
-                    {user?.email ? <Badge variant="outline" className="max-w-full truncate">{user.email}</Badge> : null}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <Button type="button" variant="outline" onClick={() => setIsTutorialOpen(true)}>
-                      <Sparkles className="size-4 text-primary" />
-                      {t.appShell.tutorial}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      className="border-border bg-white"
-                      onClick={async () => {
-                        await logout();
-                        router.replace("/login");
-                      }}
-                    >
-                      <LogOut className="size-4" />
-                      {t.appShell.logout}
-                    </Button>
-                  </div>
+            {/* Celular y tablet: barra con marca, pantalla actual y menú en fila. */}
+            <header data-mb-sticky-header className="sticky top-0 z-20 border-b border-border bg-background/95 backdrop-blur-md xl:hidden">
+              <div className="container-shell flex items-center justify-between gap-3 py-3">
+                <Link href="/dashboard" className="flex min-w-0 items-center gap-2" aria-label="MagicBox">
+                  <BrandLogo variant="icon" className="w-8" />
+                  <h2 className="truncate text-base font-semibold text-foreground">{currentItem?.label || "MagicBox"}</h2>
+                </Link>
+                <div className="flex items-center gap-2">
+                  <GlobalSearch screens={searchScreens} compact />
+                  <HelpButton compact />
+                  <LanguageSwitcher className="rounded-xl border border-border bg-white px-2.5 py-1.5" />
+                  <Button type="button" variant="outline" size="sm" onClick={handleLogout} aria-label={t.appShell.logout}>
+                    <LogOut className="size-4" />
+                  </Button>
                 </div>
               </div>
-
-              <div className="container-shell flex gap-2 overflow-x-auto pb-4 xl:hidden">
+              <div className="container-shell flex gap-2 overflow-x-auto pb-3">
                 {visibleNavigation.map((item) => {
                   const Icon = item.icon;
                   const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -390,9 +371,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <Link
                       key={item.href}
                       href={item.href}
+                      aria-current={active ? "page" : undefined}
                       className={cn(
-                        "inline-flex items-center gap-2 rounded-full border px-3 py-2 text-sm font-medium whitespace-nowrap shadow-[0_8px_18px_rgba(33,59,87,0.06)]",
-                        active ? "border-primary bg-primary text-white" : "border-border bg-white text-foreground",
+                        "inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium whitespace-nowrap",
+                        active ? "border-transparent bg-secondary text-primary" : "border-border bg-white text-foreground/80",
                       )}
                     >
                       <Icon className="size-4" />
@@ -403,7 +385,8 @@ export function AppShell({ children }: { children: ReactNode }) {
               </div>
             </header>
 
-            <main className="container-shell min-w-0 flex-1 py-8 lg:py-10">{children}</main>
+            <main className="container-shell min-w-0 flex-1 py-6 lg:py-8">{children}</main>
+            <HelpAssistant />
           </div>
         </div>
       </div>

@@ -423,7 +423,7 @@ describe("GamesTable", () => {
 
     renderGamesTable();
 
-    expect(screen.getByText("Researcher")).toBeInTheDocument();
+    expect(screen.getByText("Investigación")).toBeInTheDocument();
     expect(screen.getByText(/vista de muestra de partidas para leer composición/i)).toBeInTheDocument();
 
   });
@@ -446,7 +446,7 @@ describe("GamesTable", () => {
 
     renderGamesTable();
 
-    expect(screen.getByText("Teacher")).toBeInTheDocument();
+    expect(screen.getByText("Docente")).toBeInTheDocument();
     expect(screen.getByText(/priorizando qué se jugó, con quién y desde qué dispositivo/i)).toBeInTheDocument();
 
   });
@@ -469,7 +469,7 @@ describe("GamesTable", () => {
 
     renderGamesTable();
 
-    expect(screen.getByText("Family")).toBeInTheDocument();
+    expect(screen.getByText("Familia")).toBeInTheDocument();
     expect(screen.getByText(/para entender sesiones, participantes y ritmo general/i)).toBeInTheDocument();
     expect(screen.queryByText("Todos los accesos")).not.toBeInTheDocument();
 

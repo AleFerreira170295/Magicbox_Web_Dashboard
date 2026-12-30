@@ -1,30 +1,34 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
+  ArrowLeft,
   ArrowRight,
-  BookOpen,
+  BarChart3,
   Building2,
   Cable,
-  Database,
+  CirclePlay,
+  Gamepad2,
   HeartPulse,
-  KeyRound,
+  LifeBuoy,
   Map,
+  MessageCircle,
   ShieldAlert,
   Smartphone,
   Sparkles,
-  UserRound,
   Users,
   X,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import type { AppRole, AuthUser } from "@/features/auth/types";
-import { canAccessPermissionsModule } from "@/features/auth/permission-contract";
 import { useLanguage, type AppLanguage } from "@/features/i18n/i18n-context";
+import { HELP_CENTER_PATH, findGuide } from "@/features/help/guides";
 
+/**
+ * Recorrido guiado del admin: 4 pasos por rol, en lenguaje simple.
+ * Cada paso lleva a la pantalla donde se hace y enlaza su guía y su video.
+ */
 export type TutorialStep = {
   id: string;
   title: string;
@@ -34,431 +38,282 @@ export type TutorialStep = {
   href?: string;
   ctaLabel?: string;
   badge?: string;
+  /** Guía del Centro de ayuda que acompaña al paso. */
+  guide?: string;
 };
 
-const tutorialChromeMessages: Record<AppLanguage, {
-  initial: string;
-  adapted: string;
-  close: string;
-  step: (value: number) => string;
-  totalSteps: (value: number) => string;
-  whatYouSee: string;
-  howToNavigate: string;
-  nav1: string;
-  nav2: string;
-  navButton: string;
-  nav3: string;
-  openModule: string;
-  goToStep: (value: number) => string;
-  stepOf: (current: number, total: number) => string;
-  skip: string;
-  back: string;
-  start: string;
-  next: string;
+const chromeCopy: Record<AppLanguage, {
+  badge: string; close: string; stepOf: (current: number, total: number) => string; goToStep: (value: number) => string;
+  skip: string; back: string; start: string; next: string; open: string; guide: string; videoSoon: string;
+  alwaysTitle: string; always: string[];
 }> = {
   es: {
-    initial: "Tutorial inicial",
-    adapted: "Adaptado a tu acceso",
-    close: "Cerrar tutorial",
-    step: (value) => `Paso ${value}`,
-    totalSteps: (value) => `${value} pasos`,
-    whatYouSee: "Qué te muestra esta parte",
-    howToNavigate: "Cómo moverte",
-    nav1: "La navegación principal vive en la barra lateral y ya está recortada a los permisos efectivos de esta sesión.",
-    nav2: "Si cerrás este tutorial, después podés volver a abrirlo desde el panel lateral con el botón",
-    navButton: "Ver tutorial",
-    nav3: "Este recorrido cambia según tu rol y solo te muestra superficies que realmente están visibles para tu cuenta.",
-    openModule: "Abrir módulo",
-    goToStep: (value) => `Ir al paso ${value}`,
-    stepOf: (current, total) => `Paso ${current} de ${total}`,
-    skip: "Omitir",
-    back: "Atrás",
-    start: "Empezar a usar MagicBox",
-    next: "Siguiente",
+    badge: "Recorrido guiado", close: "Cerrar tutorial", stepOf: (c, t) => `Paso ${c} de ${t}`, goToStep: (v) => `Ir al paso ${v}`,
+    skip: "Omitir", back: "Atrás", start: "Empezar a usar MagicBox", next: "Siguiente", open: "Ir ahora", guide: "Ver la guía", videoSoon: "Video en preparación",
+    alwaysTitle: "Siempre a mano",
+    always: ["El botón Ayuda, arriba en cada pantalla, muestra las guías de esa pantalla.", "El asistente, abajo a la derecha, responde preguntas y te pasa con una persona.", "Este recorrido se vuelve a abrir desde el menú, en «Ver tutorial»."],
   },
   en: {
-    initial: "Getting started",
-    adapted: "Adapted to your access",
-    close: "Close tutorial",
-    step: (value) => `Step ${value}`,
-    totalSteps: (value) => `${value} steps`,
-    whatYouSee: "What this part shows you",
-    howToNavigate: "How to move around",
-    nav1: "Main navigation lives in the sidebar and is already trimmed to this session's effective permissions.",
-    nav2: "If you close this tutorial, you can open it again later from the side panel with the",
-    navButton: "View tutorial",
-    nav3: "This tour changes with your role and only shows surfaces that are actually visible to your account.",
-    openModule: "Open module",
-    goToStep: (value) => `Go to step ${value}`,
-    stepOf: (current, total) => `Step ${current} of ${total}`,
-    skip: "Skip",
-    back: "Back",
-    start: "Start using MagicBox",
-    next: "Next",
+    badge: "Guided tour", close: "Close tutorial", stepOf: (c, t) => `Step ${c} of ${t}`, goToStep: (v) => `Go to step ${v}`,
+    skip: "Skip", back: "Back", start: "Start using MagicBox", next: "Next", open: "Go now", guide: "See the guide", videoSoon: "Video coming soon",
+    alwaysTitle: "Always at hand",
+    always: ["The Help button, at the top of each screen, shows that screen's guides.", "The assistant, bottom right, answers questions and connects you with a person.", "Reopen this tour from the menu, under “View tutorial”."],
   },
   pt: {
-    initial: "Tutorial inicial",
-    adapted: "Adaptado ao seu acesso",
-    close: "Fechar tutorial",
-    step: (value) => `Passo ${value}`,
-    totalSteps: (value) => `${value} passos`,
-    whatYouSee: "O que esta parte mostra",
-    howToNavigate: "Como navegar",
-    nav1: "A navegação principal fica na barra lateral e já está recortada para as permissões efetivas desta sessão.",
-    nav2: "Se você fechar este tutorial, depois poderá abri-lo de novo pelo painel lateral com o botão",
-    navButton: "Ver tutorial",
-    nav3: "Este percurso muda conforme o seu papel e só mostra superfícies realmente visíveis para a sua conta.",
-    openModule: "Abrir módulo",
-    goToStep: (value) => `Ir para o passo ${value}`,
-    stepOf: (current, total) => `Passo ${current} de ${total}`,
-    skip: "Pular",
-    back: "Voltar",
-    start: "Começar a usar o MagicBox",
-    next: "Próximo",
+    badge: "Tour guiado", close: "Fechar tutorial", stepOf: (c, t) => `Passo ${c} de ${t}`, goToStep: (v) => `Ir para o passo ${v}`,
+    skip: "Pular", back: "Voltar", start: "Começar a usar a MagicBox", next: "Próximo", open: "Ir agora", guide: "Ver o guia", videoSoon: "Vídeo em preparação",
+    alwaysTitle: "Sempre à mão",
+    always: ["O botão Ajuda, no topo de cada tela, mostra os guias daquela tela.", "O assistente, no canto inferior direito, responde dúvidas e passa você para uma pessoa.", "Este tour pode ser reaberto pelo menu, em «Ver tutorial»."],
   },
 };
 
-function buildStep(
-  id: string,
-  title: string,
-  description: string,
-  icon: LucideIcon,
-  bullets: string[],
-  options?: Pick<TutorialStep, "href" | "ctaLabel" | "badge">,
-): TutorialStep {
-  return {
-    id,
-    title,
-    description,
-    icon,
-    bullets,
-    ...options,
-  };
-}
-
-function userName(user: AuthUser | null) {
-  if (!user) return "tu cuenta";
-  return user.firstName?.trim() || user.fullName?.trim() || user.email;
+function firstName(user: AuthUser | null) {
+  if (!user) return "";
+  return user.firstName?.trim() || user.fullName?.trim().split(/\s+/)[0] || "";
 }
 
 function getPrimaryRole(user: AuthUser | null): AppRole | null {
   if (!user) return null;
-  if (user.roles.includes("admin")) return "admin";
-  if (user.roles.includes("government-viewer")) return "government-viewer";
-  if (user.roles.includes("institution-admin")) return "institution-admin";
-  if (user.roles.includes("director")) return "director";
-  if (user.roles.includes("researcher")) return "researcher";
-  if (user.roles.includes("family")) return "family";
-  if (user.roles.includes("teacher")) return "teacher";
-  return (user.roles[0] as AppRole | undefined) || null;
-}
-
-function canVisitTutorialRoute(user: AuthUser | null, href?: string) {
-  if (!href || !user) return true;
-
-  const hasRole = (role: AppRole) => user.roles.includes(role);
-
-  switch (href) {
-    case "/dashboard":
-      return true;
-    case "/territorial-alerts":
-    case "/territorial-overview":
-      return hasRole("government-viewer");
-    case "/syncs":
-    case "/games":
-      return (["teacher", "director", "researcher", "family", "admin", "institution-admin"] as AppRole[]).some(hasRole);
-    case "/users":
-      return (["admin", "institution-admin", "family"] as AppRole[]).some(hasRole);
-    case "/permissions":
-      return canAccessPermissionsModule(user);
-    case "/institutions":
-      return (["admin", "institution-admin", "director"] as AppRole[]).some(hasRole);
-    case "/health":
-    case "/settings":
-      return hasRole("admin");
-    case "/profiles":
-      return (["admin", "institution-admin", "director"] as AppRole[]).some(hasRole);
-    case "/devices":
-      return (["teacher", "director", "admin", "institution-admin", "family"] as AppRole[]).some(hasRole);
-    default:
-      return true;
-  }
-}
-
-function finalizeTutorialSteps(user: AuthUser | null, steps: TutorialStep[]) {
-  const filtered = steps.filter((step) => canVisitTutorialRoute(user, step.href));
-  return filtered.length > 0 ? filtered : steps;
+  const order: AppRole[] = ["admin", "government-viewer", "institution-admin", "director", "researcher", "family", "teacher"];
+  return order.find((role) => user.roles.includes(role)) ?? ((user.roles[0] as AppRole | undefined) || null);
 }
 
 export function getWebTutorialSteps(user: AuthUser | null, language: AppLanguage = "es"): TutorialStep[] {
-  const name = userName(user);
-  const role = getPrimaryRole(user);
   const tr = (es: string, en: string, pt: string) => (language === "en" ? en : language === "pt" ? pt : es);
+  const name = firstName(user);
+  const hello = name ? tr(`Hola, ${name}`, `Hi, ${name}`, `Olá, ${name}`) : tr("Hola", "Hi", "Olá");
+  const role = getPrimaryRole(user);
+  const helpStep = (id: string): TutorialStep => ({
+    id,
+    title: tr("Ayuda cuando la necesites", "Help when you need it", "Ajuda quando precisar"),
+    description: tr(
+      "Guías cortas y un asistente para resolver dudas sin esperar.",
+      "Short guides and an assistant to solve questions without waiting.",
+      "Guias curtos e um assistente para tirar dúvidas sem esperar.",
+    ),
+    icon: LifeBuoy,
+    bullets: [
+      tr("El Centro de ayuda tiene guías y videos para empezar, jugar y gestionar.", "The Help center has guides and videos to get started, play, and manage.", "A Central de ajuda tem guias e vídeos para começar, jogar e gerenciar."),
+      tr("Podés compartir el enlace con tu equipo: se abre sin ingresar.", "You can share the link with your team: it opens without signing in.", "Você pode compartilhar o link com sua equipe: abre sem entrar."),
+    ],
+    href: HELP_CENTER_PATH,
+    ctaLabel: tr("Abrir el Centro de ayuda", "Open the Help center", "Abrir a Central de ajuda"),
+  });
 
   switch (role) {
-    case "admin":
-      return finalizeTutorialSteps(user, [
-        buildStep(
-          "welcome",
-          tr(`Bienvenido, ${name}`, `Welcome, ${name}`, `Bem-vindo, ${name}`),
-          tr(
-            "Esta cuenta entra al dashboard con visión global de plataforma. La idea del tutorial es ubicar rápido dónde está cada frente operativo sin obligarte a recorrer todo a ciegas.",
-            "This account enters the dashboard with a platform-wide view. The goal of the tutorial is to quickly show where each operational front lives without forcing you to explore blindly.",
-            "Esta conta entra no dashboard com visão global da plataforma. A ideia do tutorial é localizar rápido cada frente operacional sem obrigar você a explorar tudo no escuro.",
-          ),
-          Sparkles,
-          [
-            tr("La home resume usuarios, instituciones, dispositivos, syncs, partidas y salud técnica.", "The home view summarizes users, institutions, devices, syncs, games, and technical health.", "A home resume usuários, instituições, dispositivos, syncs, partidas e saúde técnica."),
-            tr("La navegación lateral ya está recortada por rol, así que no hace falta adivinar qué módulo corresponde.", "Side navigation is already trimmed by role, so you do not need to guess which module fits.", "A navegação lateral já está recortada por papel, então não é preciso adivinhar qual módulo corresponde."),
-          ],
-          { href: "/dashboard", ctaLabel: tr("Abrir dashboard", "Open dashboard", "Abrir dashboard"), badge: tr("Vista plataforma", "Platform view", "Visão plataforma") },
-        ),
-        buildStep(
-          "governance",
-          tr("Usuarios, permisos e instituciones", "Users, permissions, and institutions", "Usuários, permissões e instituições"),
-          tr("Este bloque concentra gobernanza: altas, revisión de ACL, bundles de permisos y lectura institucional operativa.", "This block concentrates governance: onboarding, ACL review, permission bundles, and operational institutional reading.", "Este bloco concentra governança: altas, revisão de ACL, bundles de permissões e leitura institucional operacional."),
-          Users,
-          [
-            tr("Usuarios: padrón, roles y revisión del alcance efectivo.", "Users: roster, roles, and review of effective scope.", "Usuários: cadastro, papéis e revisão do alcance efetivo."),
-            tr("Permisos: contrato ACL y señales de sesión incompleta.", "Permissions: ACL contract and signs of an incomplete session.", "Permissões: contrato ACL e sinais de sessão incompleta."),
-            tr("Instituciones: estado operativo, datos base y vínculo con usuarios/dispositivos.", "Institutions: operational state, base data, and link with users/devices.", "Instituições: estado operacional, dados-base e vínculo com usuários/dispositivos."),
-          ],
-          { href: "/users", ctaLabel: tr("Ir a usuarios", "Go to users", "Ir para usuários"), badge: tr("Gobernanza", "Governance", "Governança") },
-        ),
-        buildStep(
-          "operations",
-          tr("Parque, juego y sincronización", "Fleet, gameplay, and synchronization", "Parque, jogo e sincronização"),
-          tr("La operación diaria vive en dispositivos, partidas y syncs. Desde ahí podés detectar parque sin owner, sesiones sin turnos o trazabilidad incompleta.", "Daily operation lives in devices, games, and syncs. From there you can detect fleet without owner, sessions without turns, or incomplete traceability.", "A operação diária vive em dispositivos, partidas e syncs. A partir daí você pode detectar parque sem owner, sessões sem turnos ou rastreabilidade incompleta."),
-          Smartphone,
-          [
-            tr("Dispositivos: hardware visible, scope y owner.", "Devices: visible hardware, scope, and owner.", "Dispositivos: hardware visível, escopo e owner."),
-            tr("Partidas: sesiones, jugadores, turnos y actividad real.", "Games: sessions, players, turns, and real activity.", "Partidas: sessões, jogadores, turnos e atividade real."),
-            tr("Syncs: captura reciente y raw disponible para seguimiento.", "Syncs: recent capture and raw data available for follow-up.", "Syncs: captura recente e raw disponível para acompanhamento."),
-          ],
-          { href: "/devices", ctaLabel: tr("Ver dispositivos", "View devices", "Ver dispositivos"), badge: tr("Operación", "Operations", "Operação") },
-        ),
-        buildStep(
-          "technical",
-          tr("Salud y configuración", "Health and settings", "Saúde e configuração"),
-          tr("Cuando necesites mirar runtime efectivo o estado técnico del sistema, la ruta está en Salud y Configuración.", "When you need to inspect effective runtime or the technical state of the system, the path is Health and Settings.", "Quando você precisar olhar o runtime efetivo ou o estado técnico do sistema, o caminho está em Saúde e Configuração."),
-          HeartPulse,
-          [
-            tr("Salud expone checks, versión y señales del backend.", "Health exposes checks, version, and backend signals.", "Saúde expõe checks, versão e sinais do backend."),
-            tr("Configuración resume runtime, catálogos y superficies administrativas.", "Settings summarizes runtime, catalogs, and administrative surfaces.", "Configuração resume runtime, catálogos e superfícies administrativas."),
-          ],
-          { href: "/health", ctaLabel: tr("Revisar salud", "Review health", "Revisar saúde"), badge: tr("Técnico", "Technical", "Técnico") },
-        ),
-      ]);
-    case "government-viewer":
-      return finalizeTutorialSteps(user, [
-        buildStep(
-          "welcome",
-          tr(`Bienvenido, ${name}`, `Welcome, ${name}`, `Bem-vindo, ${name}`),
-          tr("Esta vista está pensada para seguimiento territorial y lectura ejecutiva. No intenta exponer operación interna que no aporte a este perfil.", "This view is designed for territorial monitoring and executive reading. It does not try to expose internal operations that do not add value to this profile.", "Esta visão foi pensada para acompanhamento territorial e leitura executiva. Ela não tenta expor operação interna que não agregue valor a este perfil."),
-          Sparkles,
-          [
-            tr("La home ya concentra filtros, tendencias y score territorial compuesto.", "The home view already concentrates filters, trends, and the composite territorial score.", "A home já concentra filtros, tendências e score territorial composto."),
-            tr("Los módulos visibles priorizan síntesis, alertas y drilldown geográfico.", "Visible modules prioritize synthesis, alerts, and geographic drilldown.", "Os módulos visíveis priorizam síntese, alertas e drilldown geográfico."),
-          ],
-          { href: "/dashboard", ctaLabel: tr("Abrir home ejecutiva", "Open executive home", "Abrir home executiva"), badge: tr("Vista gobierno", "Government view", "Visão governo") },
-        ),
-        buildStep(
-          "alerts",
-          tr("Alertas territoriales", "Territorial alerts", "Alertas territoriais"),
-          tr("Acá aparecen focos críticos y territorios que merecen revisión antes de entrar al detalle completo.", "This is where critical hotspots and territories that deserve review appear before you enter full detail.", "Aqui aparecem focos críticos e territórios que merecem revisão antes de entrar no detalhe completo."),
-          ShieldAlert,
-          [
-            tr("Sirve para detectar caídas de actividad, zonas sin turnos o señales de riesgo.", "It helps detect activity drops, zones without turns, or risk signals.", "Serve para detectar quedas de atividade, zonas sem turnos ou sinais de risco."),
-            tr("La lectura está organizada para priorizar rápidamente dónde mirar.", "The reading is organized to quickly prioritize where to look.", "A leitura está organizada para priorizar rapidamente onde olhar."),
-          ],
-          { href: "/territorial-alerts", ctaLabel: tr("Ver alertas", "View alerts", "Ver alertas"), badge: tr("Prioridad", "Priority", "Prioridade") },
-        ),
-        buildStep(
-          "map",
-          tr("Territorios e instituciones", "Territories and institutions", "Territórios e instituições"),
-          tr("Este módulo baja del agregado general al territorio concreto para ver instituciones, cohortes y actividad visible.", "This module moves from the general aggregate to the concrete territory to see institutions, cohorts, and visible activity.", "Este módulo desce do agregado geral ao território concreto para ver instituições, coortes e atividade visível."),
-          Map,
-          [
-            tr("Permite usar el drilldown país → estado → ciudad.", "It lets you use country → state → city drilldown.", "Permite usar o drilldown país → estado → cidade."),
-            tr("Funciona bien como segundo paso después de detectar una alerta o un score bajo.", "It works well as a second step after detecting an alert or a low score.", "Funciona bem como segundo passo depois de detectar um alerta ou um score baixo."),
-          ],
-          { href: "/territorial-overview", ctaLabel: tr("Ver territorios", "View territories", "Ver territórios"), badge: "Drilldown" },
-        ),
-      ]);
-    case "institution-admin":
-    case "director":
-      return finalizeTutorialSteps(user, [
-        buildStep(
-          "welcome",
-          tr(`Bienvenido, ${name}`, `Welcome, ${name}`, `Bem-vindo, ${name}`),
-          tr("Tu experiencia está recortada al alcance institucional. La home ya prioriza usuarios, dispositivos, perfiles y actividad visible sin mezclarlo con operación global.", "Your experience is trimmed to institutional scope. The home view already prioritizes users, devices, profiles, and visible activity without mixing in global operations.", "Sua experiência está recortada ao alcance institucional. A home já prioriza usuários, dispositivos, perfis e atividade visível sem misturar com operação global."),
-          Sparkles,
-          [
-            tr("El dashboard institucional sirve para ordenar el día y detectar huecos de operación.", "The institutional dashboard helps organize the day and detect operational gaps.", "O dashboard institucional ajuda a organizar o dia e detectar lacunas operacionais."),
-            tr("Los accesos visibles respetan el ACL efectivo de tu sesión.", "Visible access points respect your session's effective ACL.", "Os acessos visíveis respeitam o ACL efetivo da sua sessão."),
-          ],
-          { href: "/dashboard", ctaLabel: tr("Abrir home institucional", "Open institutional home", "Abrir home institucional"), badge: tr("Vista institucional", "Institution view", "Visão institucional") },
-        ),
-        buildStep(
-          "people",
-          tr("Usuarios e instituciones", "Users and institutions", "Usuários e instituições"),
-          tr("Desde acá podés revisar padrón, alcance institucional y consistencia del contexto visible para tu cuenta.", "From here you can review roster, institutional scope, and the consistency of the visible context for your account.", "Daqui você pode revisar cadastro, alcance institucional e consistência do contexto visível para a sua conta."),
-          Building2,
-          [
-            role === "institution-admin"
-              ? tr("Usuarios te deja revisar altas, roles y lecturas operativas del padrón visible.", "Users lets you review onboarding, roles, and operational readings of the visible roster.", "Usuários permite revisar altas, papéis e leituras operacionais do cadastro visível.")
-              : tr("Instituciones resume el contexto operativo sin exponerte superficies de superadmin.", "Institutions summarizes the operational context without exposing superadmin surfaces.", "Instituições resume o contexto operacional sem expor superfícies de superadmin."),
-            tr("El objetivo es que la gobernanza cotidiana quede a mano, no escondida.", "The goal is to keep day-to-day governance close at hand, not hidden.", "O objetivo é deixar a governança cotidiana à mão, não escondida."),
-          ],
-          { href: role === "institution-admin" ? "/users" : "/institutions", ctaLabel: role === "institution-admin" ? tr("Ir a usuarios", "Go to users", "Ir para usuários") : tr("Ver instituciones", "View institutions", "Ver instituições"), badge: tr("Cobertura", "Coverage", "Cobertura") },
-        ),
-        buildStep(
-          "operation",
-          tr("Dispositivos, partidas y syncs", "Devices, games, and syncs", "Dispositivos, partidas e syncs"),
-          tr("La operación visible del uso real vive en estos módulos. Es el mejor lugar para revisar parque, actividad de juego y trazabilidad reciente.", "Visible real-use operations live in these modules. It is the best place to review the fleet, gameplay activity, and recent traceability.", "A operação visível do uso real vive nestes módulos. É o melhor lugar para revisar parque, atividade de jogo e rastreabilidade recente."),
-          Smartphone,
-          [
-            tr("Dispositivos: status, owner y alcance visible.", "Devices: status, owner, and visible scope.", "Dispositivos: status, owner e alcance visível."),
-            tr("Partidas y syncs: lectura de actividad y consistencia de captura.", "Games and syncs: activity reading and capture consistency.", "Partidas e syncs: leitura de atividade e consistência da captura."),
-          ],
-          { href: "/devices", ctaLabel: tr("Ver dispositivos", "View devices", "Ver dispositivos"), badge: tr("Operación", "Operations", "Operação") },
-        ),
-        buildStep(
-          "profiles",
-          role === "institution-admin" ? tr("Perfiles y permisos", "Profiles and permissions", "Perfis e permissões") : tr("Perfiles visibles", "Visible profiles", "Perfis visíveis"),
-          role === "institution-admin"
-            ? tr("Perfiles te ayuda a revisar bindings y sesiones. Si tu ACL llega completa, Permisos también queda disponible para validar el contrato institucional.", "Profiles helps you review bindings and sessions. If your ACL arrives complete, Permissions also becomes available to validate the institutional contract.", "Perfis ajuda a revisar bindings e sessões. Se o seu ACL chegar completo, Permissões também fica disponível para validar o contrato institucional.")
-            : tr("Perfiles resume bindings y sesiones visibles, útil para cerrar el circuito entre usuarios, juego y dispositivos.", "Profiles summarizes visible bindings and sessions, useful to close the loop between users, gameplay, and devices.", "Perfis resume bindings e sessões visíveis, útil para fechar o circuito entre usuários, jogo e dispositivos."),
-          role === "institution-admin" ? KeyRound : UserRound,
-          role === "institution-admin"
-            ? [
-                tr("Perfiles: bindings activos, sesiones y alcance real.", "Profiles: active bindings, sessions, and real scope.", "Perfis: bindings ativos, sessões e alcance real."),
-                tr("Permisos: lectura del contrato ACL cuando la sesión lo habilita.", "Permissions: read the ACL contract when the session enables it.", "Permissões: leitura do contrato ACL quando a sessão habilita."),
-              ]
-            : [tr("Perfiles conecta la lectura de personas con el uso real visible en la institución.", "Profiles connects people reading with the visible real use in the institution.", "Perfis conecta a leitura de pessoas com o uso real visível na instituição.")],
-          { href: "/profiles", ctaLabel: tr("Ver perfiles", "View profiles", "Ver perfis"), badge: tr("Seguimiento", "Follow-up", "Acompanhamento") },
-        ),
-      ]);
-    case "researcher":
-      return finalizeTutorialSteps(user, [
-        buildStep(
-          "welcome",
-          tr(`Bienvenido, ${name}`, `Welcome, ${name}`, `Bem-vindo, ${name}`),
-          tr("Esta experiencia prioriza evidencia visible, consistencia de muestra y lectura rápida de datos útiles para investigación.", "This experience prioritizes visible evidence, sample consistency, and quick reading of useful research data.", "Esta experiência prioriza evidência visível, consistência da amostra e leitura rápida de dados úteis para pesquisa."),
-          Sparkles,
-          [
-            tr("La home researcher resume cobertura, turnos, mazos activos y señales tempranas de captura.", "The researcher home view summarizes coverage, turns, active decks, and early capture signals.", "A home researcher resume cobertura, turnos, baralhos ativos e sinais iniciais de captura."),
-            tr("La navegación está enfocada en pocas superficies para no meter ruido operativo.", "Navigation is focused on a few surfaces to avoid operational noise.", "A navegação está focada em poucas superfícies para evitar ruído operacional."),
-          ],
-          { href: "/dashboard", ctaLabel: tr("Abrir home researcher", "Open researcher home", "Abrir home researcher"), badge: tr("Vista investigación", "Research view", "Visão pesquisa") },
-        ),
-        buildStep(
-          "games",
-          tr("Partidas", "Games", "Partidas"),
-          tr("Este módulo es la puerta principal para leer sesiones, jugadores, turnos y mezcla de fuentes dentro de la muestra visible.", "This module is the main entry point to read sessions, players, turns, and source mix inside the visible sample.", "Este módulo é a porta principal para ler sessões, jogadores, turnos e mistura de fontes dentro da amostra visível."),
-          Database,
-          [
-            tr("Sirve para separar sesiones vacías de sesiones con interacción real.", "It helps separate empty sessions from sessions with real interaction.", "Serve para separar sessões vazias de sessões com interação real."),
-            tr("También ayuda a leer mazos activos y comportamiento por partida.", "It also helps read active decks and behavior per game.", "Também ajuda a ler baralhos ativos e comportamento por partida."),
-          ],
-          { href: "/games", ctaLabel: tr("Ver partidas", "View games", "Ver partidas"), badge: tr("Muestra", "Sample", "Amostra") },
-        ),
-        buildStep(
-          "syncs",
-          tr("Sincronizaciones", "Syncs", "Sincronizações"),
-          tr("Acá podés revisar la trazabilidad reciente, la presencia de raw y la consistencia entre captura y juego.", "Here you can review recent traceability, the presence of raw data, and the consistency between capture and gameplay.", "Aqui você pode revisar a rastreabilidade recente, a presença de raw e a consistência entre captura e jogo."),
-          Cable,
-          [
-            tr("Es el mejor lugar para detectar ingesta incompleta o correlaciones faltantes.", "It is the best place to detect incomplete ingestion or missing correlations.", "É o melhor lugar para detectar ingestão incompleta ou correlações ausentes."),
-            tr("Complementa la lectura de Partidas sin mezclarla con operación de hardware.", "It complements the reading of Games without mixing it with hardware operations.", "Complementa a leitura de Partidas sem misturá-la com operação de hardware."),
-          ],
-          { href: "/syncs", ctaLabel: tr("Ver syncs", "View syncs", "Ver syncs"), badge: tr("Trazabilidad", "Traceability", "Rastreabilidade") },
-        ),
-      ]);
     case "family":
-      return finalizeTutorialSteps(user, [
-        buildStep(
-          "welcome",
-          tr(`Bienvenido, ${name}`, `Welcome, ${name}`, `Bem-vindo, ${name}`),
-          tr("La vista family está hecha para seguimiento simple y amable. Evita superficies técnicas y se concentra en lo que realmente podés ver y usar.", "The family view is designed for simple, friendly follow-up. It avoids technical surfaces and focuses on what you can really see and use.", "A visão family foi feita para um acompanhamento simples e amigável. Evita superfícies técnicas e se concentra no que você realmente pode ver e usar."),
-          Sparkles,
-          [
-            tr("Tu dashboard resume dispositivos, partidas, usuarios y syncs visibles.", "Your dashboard summarizes visible devices, games, users, and syncs.", "Seu dashboard resume dispositivos, partidas, usuários e syncs visíveis."),
-            tr("Todo el lenguaje del tutorial está pensado para no cargar la experiencia con términos internos.", "All tutorial wording is designed to avoid loading the experience with internal terms.", "Toda a linguagem do tutorial foi pensada para não carregar a experiência com termos internos."),
+      return [
+        {
+          id: "welcome", icon: Sparkles, guide: "conoce-tu-magicbox", href: "/dashboard",
+          title: hello,
+          description: tr("En cuatro pasos te mostramos cómo seguir el juego en casa.", "In four steps we'll show you how to follow play at home.", "Em quatro passos mostramos como acompanhar o jogo em casa."),
+          bullets: [
+            tr("El inicio muestra cuánto juegan, qué conviene practicar y cuándo llegó el último envío de la caja.", "The home page shows how much they play, what to practice, and the box's last upload.", "O início mostra quanto jogam, o que convém praticar e quando chegou o último envio da caixa."),
+            tr("La lista de primeros pasos te acompaña hasta la primera partida.", "The first-steps list guides you to the first game.", "A lista de primeiros passos acompanha você até a primeira partida."),
           ],
-          { href: "/dashboard", ctaLabel: tr("Abrir home family", "Open family home", "Abrir home family"), badge: tr("Vista family", "Family view", "Visão family") },
-        ),
-        buildStep(
-          "devices",
-          tr("Dispositivos y partidas", "Devices and games", "Dispositivos e partidas"),
-          tr("Estos dos módulos concentran el seguimiento más importante: qué hardware ves y qué actividad reciente hubo.", "These two modules concentrate the most important follow-up: what hardware you see and what recent activity happened.", "Estes dois módulos concentram o acompanhamento mais importante: que hardware você vê e que atividade recente houve."),
-          Smartphone,
-          [
-            tr("Dispositivos: equipos dentro de tu alcance visible.", "Devices: equipment within your visible scope.", "Dispositivos: equipamentos dentro do seu alcance visível."),
-            tr("Partidas: sesiones recientes y lectura simple del uso.", "Games: recent sessions and a simple reading of usage.", "Partidas: sessões recentes e leitura simples do uso."),
+        },
+        {
+          id: "box", icon: Smartphone, guide: "conectar-caja-app", href: "/devices",
+          title: tr("Conectá tu caja", "Connect your box", "Conecte sua caixa"),
+          description: tr("La app es el control remoto de la MagicBox.", "The app is the MagicBox remote control.", "O app é o controle remoto da MagicBox."),
+          bullets: [
+            tr("Desde la app configurás partidas y elegís el modo: Clásico, Home o Rush.", "From the app you set up games and choose the mode: Classic, Home, or Rush.", "Pelo app você configura partidas e escolhe o modo: Clássico, Home ou Rush."),
+            tr("Usá la misma cuenta que acá para que todo quede junto.", "Use the same account as here so everything stays together.", "Use a mesma conta daqui para que tudo fique junto."),
           ],
-          { href: "/devices", ctaLabel: tr("Ver dispositivos", "View devices", "Ver dispositivos"), badge: tr("Seguimiento", "Follow-up", "Acompanhamento") },
-        ),
-        buildStep(
-          "people",
-          tr("Usuarios y sincronizaciones", "Users and syncs", "Usuários e sincronizações"),
-          tr("El cierre del circuito está en usuarios visibles y syncs recientes, sin necesidad de entrar a ACL, salud ni configuración global.", "The loop closes with visible users and recent syncs, without needing to enter ACL, health, or global settings.", "O fechamento do circuito está em usuários visíveis e syncs recentes, sem precisar entrar em ACL, saúde ou configuração global."),
-          Users,
-          [
-            tr("Usuarios: personas visibles para tu cuenta.", "Users: people visible to your account.", "Usuários: pessoas visíveis para a sua conta."),
-            tr("Syncs: actividad reciente vinculada a tu alcance.", "Syncs: recent activity linked to your scope.", "Syncs: atividade recente vinculada ao seu alcance."),
+        },
+        {
+          id: "sync", icon: Cable, guide: "sincronizar-partidas", href: "/syncs",
+          title: tr("Jugá y sincronizá", "Play and sync", "Jogue e sincronize"),
+          description: tr("Las partidas quedan en la caja hasta que las sincronizás.", "Games stay on the box until you sync them.", "As partidas ficam na caixa até você sincronizar."),
+          bullets: [
+            tr("Sincronizá desde la app por Bluetooth o desde acá por cable.", "Sync from the app via Bluetooth or from here by cable.", "Sincronize pelo app via Bluetooth ou daqui por cabo."),
+            tr("La caja no borra nada hasta que la plataforma confirma que lo recibió.", "The box deletes nothing until the platform confirms it arrived.", "A caixa não apaga nada até a plataforma confirmar o recebimento."),
           ],
-          { href: "/users", ctaLabel: tr("Ver usuarios", "View users", "Ver usuários"), badge: tr("Contexto", "Context", "Contexto") },
-        ),
-      ]);
+        },
+        {
+          id: "results", icon: BarChart3, guide: "leer-resultados", href: "/dashboard",
+          title: tr("Mirá cómo vienen", "See how they're doing", "Veja como estão indo"),
+          description: tr("Después de jugar, el inicio te dice qué reforzar.", "After playing, the home page tells you what to reinforce.", "Depois de jogar, o início diz o que reforçar."),
+          bullets: [
+            tr("«Para practicar» muestra las cartas con tres errores o más.", "“To practice” lists cards with three or more mistakes.", "«Para praticar» mostra as cartas com três erros ou mais."),
+            tr("«Cómo va cada mazo» compara el mazo que mejor les sale con el más difícil.", "“How each deck is going” compares their best deck with the hardest one.", "«Como vai cada baralho» compara o melhor baralho com o mais difícil."),
+          ],
+        },
+      ];
+    case "institution-admin":
+    case "director": {
+      const manager = role === "institution-admin";
+      return [
+        {
+          id: "welcome", icon: Sparkles, guide: "uso-institucion", href: "/dashboard",
+          title: hello,
+          description: tr("Así seguís el uso de MagicBox en tu institución.", "This is how you follow MagicBox use in your institution.", "É assim que você acompanha o uso da MagicBox na sua instituição."),
+          bullets: [
+            tr("El inicio muestra el uso del mes y un bloque «Para revisar» con lo que necesita atención.", "The home page shows monthly use and a “To review” block with what needs attention.", "O início mostra o uso do mês e um bloco «Para revisar» com o que precisa de atenção."),
+            tr("Cada aviso lleva a la pantalla donde se resuelve.", "Each alert links to where it's solved.", "Cada aviso leva à tela onde se resolve."),
+          ],
+        },
+        manager
+          ? {
+              id: "team", icon: Users, guide: "alta-docentes-roles", href: "/users",
+              title: tr("Tu equipo", "Your team", "Sua equipe"),
+              description: tr("Dá de alta a los docentes y elegí qué puede hacer cada uno.", "Add teachers and choose what each one can do.", "Cadastre os docentes e escolha o que cada um pode fazer."),
+              bullets: [
+                tr("El rol define qué ve y qué hace cada persona.", "The role sets what each person sees and does.", "O papel define o que cada pessoa vê e faz."),
+                tr("Los docentes cargan sus grupos de alumnos.", "Teachers add their own student groups.", "Os docentes cadastram suas turmas."),
+              ],
+            }
+          : {
+              id: "institution", icon: Building2, guide: "uso-institucion", href: "/institutions",
+              title: tr("Tu institución", "Your institution", "Sua instituição"),
+              description: tr("Grupos, docentes y cajas en un mismo lugar.", "Groups, teachers, and boxes in one place.", "Turmas, docentes e caixas em um só lugar."),
+              bullets: [
+                tr("Elegí la institución para ver sus grupos y perfiles.", "Pick the institution to see its groups and profiles.", "Escolha a instituição para ver suas turmas e perfis."),
+                tr("Completá los datos de contacto que falten.", "Complete any missing contact details.", "Complete os dados de contato que faltarem."),
+              ],
+            },
+        {
+          id: "boxes", icon: Smartphone, guide: "asignar-cajas", href: "/devices",
+          title: tr("Las cajas", "The boxes", "As caixas"),
+          description: tr("Cada caja con su responsable y su último envío.", "Each box with its responsible person and last upload.", "Cada caixa com seu responsável e seu último envio."),
+          bullets: [
+            tr("Asigná cada caja a un docente para que vea sus partidas.", "Assign each box to a teacher so they see its games.", "Atribua cada caixa a um docente para ele ver as partidas."),
+            tr("El filtro de revisión muestra las cajas sin responsable o sin envíos.", "The review filter shows boxes with no responsible person or no uploads.", "O filtro de revisão mostra as caixas sem responsável ou sem envios."),
+          ],
+        },
+        helpStep("help"),
+      ];
+    }
+    case "researcher":
+      return [
+        {
+          id: "welcome", icon: Sparkles, href: "/dashboard",
+          title: hello,
+          description: tr("Tu acceso es a los datos de juego para análisis.", "Your access covers game data for analysis.", "Seu acesso é aos dados de jogo para análise."),
+          bullets: [
+            tr("El inicio resume la muestra disponible por modo, mazo y período.", "The home page summarizes the available sample by mode, deck, and period.", "O início resume a amostra disponível por modo, baralho e período."),
+          ],
+        },
+        {
+          id: "games", icon: Gamepad2, guide: "leer-resultados", href: "/games",
+          title: tr("Partidas", "Games", "Partidas"),
+          description: tr("Cada partida con jugadores, turnos y resultado.", "Each game with players, turns, and result.", "Cada partida com jogadores, turnos e resultado."),
+          bullets: [
+            tr("Filtrá por mazo, fecha o cantidad de jugadores y descargá en CSV.", "Filter by deck, date, or number of players and download as CSV.", "Filtre por baralho, data ou número de jogadores e baixe em CSV."),
+          ],
+        },
+        {
+          id: "syncs", icon: Cable, guide: "sincronizar-partidas", href: "/syncs",
+          title: tr("Envíos", "Uploads", "Envios"),
+          description: tr("Qué parte de la muestra llegó con datos completos.", "Which part of the sample arrived with complete data.", "Que parte da amostra chegou com dados completos."),
+          bullets: [
+            tr("Cada envío muestra de qué caja vino y con qué partida se relaciona.", "Each upload shows which box sent it and which game it relates to.", "Cada envio mostra de qual caixa veio e com qual partida se relaciona."),
+          ],
+        },
+        helpStep("help"),
+      ];
+    case "government-viewer":
+      return [
+        {
+          id: "welcome", icon: Sparkles, href: "/dashboard",
+          title: hello,
+          description: tr("Una vista del uso de MagicBox por territorio.", "A view of MagicBox use by territory.", "Uma visão do uso da MagicBox por território."),
+          bullets: [
+            tr("El inicio reúne tendencias, puntaje por territorio y filtros.", "The home page brings together trends, territory scores, and filters.", "O início reúne tendências, pontuação por território e filtros."),
+          ],
+        },
+        {
+          id: "alerts", icon: ShieldAlert, href: "/territorial-alerts",
+          title: tr("Alertas", "Alerts", "Alertas"),
+          description: tr("Dónde cayó la actividad o hay señales para revisar.", "Where activity dropped or there are signals to review.", "Onde a atividade caiu ou há sinais para revisar."),
+          bullets: [
+            tr("Empezá por acá para saber dónde mirar primero.", "Start here to know where to look first.", "Comece por aqui para saber onde olhar primeiro."),
+          ],
+        },
+        {
+          id: "territories", icon: Map, href: "/territorial-overview",
+          title: tr("Territorios", "Territories", "Territórios"),
+          description: tr("Del país a la ciudad, hasta cada institución.", "From country to city, down to each institution.", "Do país à cidade, até cada instituição."),
+          bullets: [
+            tr("Bajá de nivel para ver instituciones y actividad.", "Drill down to see institutions and activity.", "Desça de nível para ver instituições e atividade."),
+          ],
+        },
+        helpStep("help"),
+      ];
+    case "admin":
+      return [
+        {
+          id: "welcome", icon: Sparkles, href: "/dashboard",
+          title: hello,
+          description: tr("El centro de control de toda la plataforma.", "The control center for the whole platform.", "A central de controle de toda a plataforma."),
+          bullets: [
+            tr("Las cifras de arriba resumen usuarios, instituciones, cajas, envíos y partidas.", "The top figures summarize users, institutions, boxes, uploads, and games.", "Os números do topo resumem usuários, instituições, caixas, envios e partidas."),
+            tr("«Para revisar» junta lo que necesita atención, con acceso directo.", "“To review” gathers what needs attention, with a direct link.", "«Para revisar» reúne o que precisa de atenção, com acesso direto."),
+          ],
+        },
+        {
+          id: "institutions", icon: Building2, guide: "alta-docentes-roles", href: "/institutions",
+          title: tr("Instituciones y usuarios", "Institutions and users", "Instituições e usuários"),
+          description: tr("Altas, roles y datos de cada institución.", "Sign-ups, roles, and each institution's details.", "Cadastros, papéis e dados de cada instituição."),
+          bullets: [
+            tr("En Usuarios das de alta y asignás roles; en Permisos ves qué puede hacer cada rol.", "In Users you add people and assign roles; in Permissions you see what each role can do.", "Em Usuários você cadastra e atribui papéis; em Permissões vê o que cada papel pode fazer."),
+          ],
+        },
+        {
+          id: "devices", icon: Smartphone, guide: "asignar-cajas", href: "/devices",
+          title: tr("Cajas", "Boxes", "Caixas"),
+          description: tr("Todas las MagicBox, con responsable, ubicación y envíos.", "Every MagicBox, with responsible person, location, and uploads.", "Todas as MagicBox, com responsável, localização e envios."),
+          bullets: [
+            tr("Desde acá también se sincronizan partidas por cable.", "Games can also be synced by cable from here.", "Daqui também se sincronizam partidas por cabo."),
+          ],
+        },
+        {
+          id: "health", icon: HeartPulse, href: "/health",
+          title: tr("Salud y configuración", "Health and settings", "Saúde e configuração"),
+          description: tr("Estado del servidor y publicación del firmware de las cajas.", "Server status and box firmware publishing.", "Estado do servidor e publicação do firmware das caixas."),
+          bullets: [
+            tr("Configuración publica versiones nuevas del firmware para que la app las ofrezca.", "Settings publishes new firmware versions for the app to offer.", "Configuração publica novas versões do firmware para o app oferecer."),
+          ],
+        },
+      ];
     case "teacher":
     default:
-      return finalizeTutorialSteps(user, [
-        buildStep(
-          "welcome",
-          tr(`Bienvenido, ${name}`, `Welcome, ${name}`, `Bem-vindo, ${name}`),
-          tr("La experiencia docente está pensada para operar el día a día: ver rápido el estado del aula, entrar a partidas y revisar parque o syncs sin dar vueltas.", "The teacher experience is designed for day-to-day operation: quickly see classroom status, jump into games, and review fleet or syncs without unnecessary steps.", "A experiência docente foi pensada para operar o dia a dia: ver rápido o estado da sala, entrar em partidas e revisar parque ou syncs sem rodeios."),
-          Sparkles,
-          [
-            tr("La home ya actúa como centro operativo y no solo como portada visual.", "The home view already acts as an operational center and not just a visual front page.", "A home já atua como centro operacional e não apenas como capa visual."),
-            tr("Los módulos visibles responden a lo que una cuenta docente usa de verdad.", "Visible modules respond to what a teacher account actually uses.", "Os módulos visíveis respondem ao que uma conta docente realmente usa."),
+      return [
+        {
+          id: "welcome", icon: Sparkles, guide: "conoce-tu-magicbox", href: "/dashboard",
+          title: hello,
+          description: tr("En cuatro pasos te mostramos cómo usar MagicBox con tu grupo.", "In four steps we'll show you how to use MagicBox with your group.", "Em quatro passos mostramos como usar a MagicBox com sua turma."),
+          bullets: [
+            tr("El inicio muestra cómo viene tu grupo, qué reforzar y qué alumnos no jugaron.", "The home page shows how your group is doing, what to reinforce, and who hasn't played.", "O início mostra como vai sua turma, o que reforçar e quais alunos não jogaram."),
+            tr("La lista de primeros pasos te acompaña hasta la primera partida.", "The first-steps list guides you to the first game.", "A lista de primeiros passos acompanha você até a primeira partida."),
           ],
-          { href: "/dashboard", ctaLabel: tr("Abrir home docente", "Open teacher home", "Abrir home docente"), badge: tr("Vista docente", "Teacher view", "Visão docente") },
-        ),
-        buildStep(
-          "games",
-          tr("Partidas", "Games", "Partidas"),
-          tr("Entrá acá para revisar sesiones, mazos activos, jugadores y señales de uso real en el aula.", "Come here to review sessions, active decks, players, and signs of real classroom usage.", "Entre aqui para revisar sessões, baralhos ativos, jogadores e sinais de uso real na sala."),
-          BookOpen,
-          [
-            tr("Es el mejor lugar para seguir actividad pedagógica visible.", "It is the best place to follow visible pedagogical activity.", "É o melhor lugar para acompanhar a atividade pedagógica visível."),
-            tr("También ayuda a detectar sesiones sin turnos o movimientos recientes.", "It also helps detect sessions without turns or recent movement.", "Também ajuda a detectar sessões sem turnos ou movimentos recentes."),
+        },
+        {
+          id: "group", icon: Users, guide: "crear-grupo-alumnos", href: "/profiles",
+          title: tr("Cargá tu grupo", "Add your group", "Cadastre sua turma"),
+          description: tr("Así cada partida queda a nombre de cada alumno.", "That way each game is saved under each student's name.", "Assim cada partida fica no nome de cada aluno."),
+          bullets: [
+            tr("Sumá a los alumnos uno por uno o desde una planilla.", "Add students one by one or from a spreadsheet.", "Adicione os alunos um por um ou por planilha."),
           ],
-          { href: "/games", ctaLabel: tr("Ver partidas", "View games", "Ver partidas"), badge: tr("Aula", "Classroom", "Sala") },
-        ),
-        buildStep(
-          "devices",
-          tr("Dispositivos", "Devices", "Dispositivos"),
-          tr("Este módulo te sirve para chequear el parque visible antes o durante una jornada de uso.", "This module helps you check the visible fleet before or during a day of use.", "Este módulo ajuda você a checar o parque visível antes ou durante uma jornada de uso."),
-          Smartphone,
-          [
-            tr("Permite detectar hardware sin status o con contexto operativo incompleto.", "It lets you detect hardware without status or with incomplete operational context.", "Permite detectar hardware sem status ou com contexto operacional incompleto."),
-            tr("Es la puerta natural cuando querés ordenar la parte física del aula.", "It is the natural entry point when you want to organize the physical side of the classroom.", "É a porta natural quando você quer organizar a parte física da sala."),
+        },
+        {
+          id: "play", icon: Gamepad2, guide: "primera-partida", href: "/games",
+          title: tr("Jugá con el grupo", "Play with the group", "Jogue com a turma"),
+          description: tr("Configurá la partida en la app y elegí el modo.", "Set up the game in the app and choose the mode.", "Configure a partida no app e escolha o modo."),
+          bullets: [
+            tr("Clásico para aprender en grupo; Rush para practicar velocidad.", "Classic to learn as a group; Rush to practice speed.", "Clássico para aprender em grupo; Rush para praticar velocidade."),
+            tr("El orden en que entran los jugadores es el orden de los turnos.", "The order players join is the turn order.", "A ordem de entrada dos jogadores é a ordem dos turnos."),
           ],
-          { href: "/devices", ctaLabel: tr("Revisar dispositivos", "Review devices", "Revisar dispositivos"), badge: tr("Parque", "Fleet", "Parque") },
-        ),
-        buildStep(
-          "syncs",
-          tr("Sincronizaciones", "Syncs", "Sincronizações"),
-          tr("Acá podés validar la captura reciente y cerrar el seguimiento entre actividad visible y datos sincronizados.", "Here you can validate recent capture and close the loop between visible activity and synchronized data.", "Aqui você pode validar a captura recente e fechar o acompanhamento entre atividade visível e dados sincronizados."),
-          Cable,
-          [
-            tr("Útil para detectar trazabilidad incompleta.", "Useful for detecting incomplete traceability.", "Útil para detectar rastreabilidade incompleta."),
-            tr("Complementa la lectura de partidas sin meterte en capas más técnicas de plataforma.", "It complements the reading of games without pushing you into more technical platform layers.", "Complementa a leitura de partidas sem levar você para camadas mais técnicas da plataforma."),
+        },
+        {
+          id: "sync", icon: Cable, guide: "sincronizar-partidas", href: "/syncs",
+          title: tr("Sincronizá y mirá resultados", "Sync and see results", "Sincronize e veja os resultados"),
+          description: tr("Pasá las partidas a la plataforma para ver qué reforzar.", "Send games to the platform to see what to reinforce.", "Envie as partidas para a plataforma para ver o que reforçar."),
+          bullets: [
+            tr("Desde la app por Bluetooth o desde acá por cable.", "From the app via Bluetooth or from here by cable.", "Pelo app via Bluetooth ou daqui por cabo."),
           ],
-          { href: "/syncs", ctaLabel: tr("Ver syncs", "View syncs", "Ver syncs"), badge: tr("Seguimiento", "Follow-up", "Acompanhamento") },
-        ),
-      ]);
+        },
+      ];
   }
 }
 
@@ -472,117 +327,117 @@ export function WebOnboardingTour({
   onComplete: () => void;
 }) {
   const { language } = useLanguage();
-  const chrome = tutorialChromeMessages[language];
+  const chrome = chromeCopy[language];
   const steps = useMemo(() => getWebTutorialSteps(user, language), [language, user]);
-  const [currentStepIndex, setCurrentStepIndex] = useState(0);
+  const [index, setIndex] = useState(0);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    dialogRef.current?.focus();
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onSkip(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onSkip]);
 
   if (steps.length === 0) return null;
-
-  const currentStep = steps[currentStepIndex];
-  const Icon = currentStep.icon;
-  const isLast = currentStepIndex === steps.length - 1;
+  const step = steps[index];
+  const Icon = step.icon;
+  const isLast = index === steps.length - 1;
+  const guide = step.guide ? findGuide(step.guide) : null;
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto bg-slate-950/42 p-2 backdrop-blur-[6px] sm:p-4 lg:items-center lg:p-6 2xl:p-8">
-      <div className="pointer-events-auto my-auto flex w-full max-w-[1360px] flex-col overflow-hidden rounded-[32px] border border-slate-200/80 bg-background shadow-[0_36px_96px_rgba(15,23,42,0.24)] max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2rem)] lg:max-h-[calc(100dvh-2.5rem)] 2xl:max-w-[1500px]">
-        <div className="shrink-0 bg-[linear-gradient(135deg,#1f2a37_0%,#31465e_55%,#3f5a74_100%)] px-5 py-4 text-white sm:px-7 sm:py-5 lg:px-8">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge className="bg-white/14 text-white hover:bg-white/14">{chrome.initial}</Badge>
-                {currentStep.badge ? <Badge className="bg-white/14 text-white hover:bg-white/14">{currentStep.badge}</Badge> : null}
-                <Badge className="bg-white/10 text-white/90 hover:bg-white/10">{chrome.adapted}</Badge>
+    <div className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-[rgba(20,35,60,0.36)] p-3 backdrop-blur-[3px]">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="mb-tour-title"
+        tabIndex={-1}
+        className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-3xl flex-col overflow-hidden rounded-[28px] border border-border bg-white shadow-[0_30px_80px_rgba(20,35,60,0.24)] outline-none"
+      >
+        <div className="mb-hero rounded-none border-0 px-6 py-6 sm:px-8">
+          <div className="relative flex items-start justify-between gap-4">
+            <div className="flex items-start gap-4">
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-[0_6px_16px_rgba(8,107,193,0.28)]">
+                <Icon className="size-6" />
+              </span>
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">{chrome.badge} · {chrome.stepOf(index + 1, steps.length)}</p>
+                <h2 id="mb-tour-title" className="mt-1 text-[1.75rem] font-bold leading-tight tracking-[-0.02em] text-foreground">{step.title}</h2>
+                <p className="mt-1 text-[15px] leading-6 text-muted-foreground">{step.description}</p>
               </div>
-              <h2 className="mt-3 text-[1.95rem] font-semibold leading-none tracking-tight sm:text-[2.35rem] lg:text-[2.8rem] 2xl:text-[3rem]">{currentStep.title}</h2>
-              <p className="mt-2 max-w-5xl text-sm leading-6 text-white/78 sm:text-[15px] sm:leading-7 lg:text-[1rem]">{currentStep.description}</p>
             </div>
-            <button
-              type="button"
-              onClick={onSkip}
-              className="inline-flex rounded-full border border-white/15 bg-white/10 p-3 text-white transition hover:bg-white/16"
-              aria-label={chrome.close}
-            >
+            <button type="button" onClick={onSkip} aria-label={chrome.close} className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/80 text-muted-foreground hover:bg-white">
               <X className="size-5" />
             </button>
           </div>
-
-          <div className="mt-5 flex items-center gap-4">
-            <div className="flex size-14 items-center justify-center rounded-[22px] bg-white/12 sm:size-16">
-              <Icon className="size-6 sm:size-7" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-3 text-xs uppercase tracking-[0.22em] text-white/60">
-                <span>{chrome.step(currentStepIndex + 1)}</span>
-                <span>{chrome.totalSteps(steps.length)}</span>
-              </div>
-              <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/12">
-                <div
-                  className="h-full rounded-full bg-white transition-all duration-300"
-                  style={{ width: `${((currentStepIndex + 1) / steps.length) * 100}%` }}
-                />
-              </div>
-            </div>
-          </div>
         </div>
 
-        <div className="grid min-h-0 flex-1 content-start gap-5 overflow-y-auto px-5 py-5 sm:px-7 sm:py-6 lg:px-8 xl:grid-cols-[minmax(0,1.65fr)_320px] xl:gap-6">
-          <div className="min-w-0">
-            <p className="text-base font-semibold text-foreground">{chrome.whatYouSee}</p>
-            <ul className="mt-4 space-y-2.5">
-              {currentStep.bullets.map((bullet) => (
-                <li key={bullet} className="flex gap-3 rounded-[22px] bg-white/88 p-4 text-[15px] leading-6 text-muted-foreground shadow-[0_12px_28px_rgba(31,42,55,0.06)]">
-                  <span className="mt-2 size-2.5 rounded-full bg-primary" />
+        <div className="grid flex-1 gap-5 overflow-y-auto px-6 py-6 sm:px-8 md:grid-cols-[minmax(0,1fr)_260px]">
+          <div className="space-y-3">
+            <ul className="space-y-2.5">
+              {step.bullets.map((bullet) => (
+                <li key={bullet} className="flex gap-3 rounded-2xl border border-border bg-[#fbfdff] p-4 text-[15px] leading-6 text-foreground">
+                  <span className="mt-2 size-2 shrink-0 rounded-full bg-primary" />
                   <span>{bullet}</span>
                 </li>
               ))}
             </ul>
-          </div>
-
-          <div className="rounded-[28px] border border-border/70 bg-secondary/45 p-5 xl:sticky xl:top-0 xl:self-start">
-            <p className="text-base font-semibold text-foreground">{chrome.howToNavigate}</p>
-            <div className="mt-3 space-y-3 text-[15px] leading-6 text-muted-foreground">
-              <p>{chrome.nav1}</p>
-              <p>{chrome.nav2} <span className="font-medium text-foreground">“{chrome.navButton}”</span>.</p>
-              <p>{chrome.nav3}</p>
-            </div>
-
-            {currentStep.href ? (
-              <Link href={currentStep.href} className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-4 py-3.5 text-sm font-semibold text-primary-foreground shadow-[0_16px_30px_rgba(71,185,239,0.26)] transition hover:-translate-y-0.5 hover:bg-primary/90">
-                {currentStep.ctaLabel || chrome.openModule}
-                <ArrowRight className="size-4" />
+            {step.href ? (
+              <Link href={step.href} onClick={onSkip} className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
+                {step.ctaLabel || chrome.open} <ArrowRight className="size-4" />
               </Link>
             ) : null}
           </div>
+
+          <div className="space-y-3">
+            {guide ? (
+              <Link href={`${HELP_CENTER_PATH}/${guide.slug}`} className="block rounded-2xl border border-border bg-white p-3 hover:border-primary/40">
+                <div className="flex aspect-video items-center justify-center rounded-xl bg-[linear-gradient(135deg,#eaf6fd,#ffffff)]">
+                  <div className="text-center">
+                    <CirclePlay className="mx-auto size-8 text-primary/70" />
+                    <p className="mt-1 text-xs font-semibold text-muted-foreground">{guide.videoUrl ? "Video" : chrome.videoSoon}</p>
+                  </div>
+                </div>
+                <p className="mt-2 text-sm font-semibold text-foreground">{guide.title[language]}</p>
+                <p className="text-xs font-semibold text-primary">{chrome.guide} →</p>
+              </Link>
+            ) : null}
+            <div className="rounded-2xl bg-[var(--mb-blue-bg)] p-4">
+              <p className="flex items-center gap-2 text-sm font-bold text-foreground"><MessageCircle className="size-4 text-primary" /> {chrome.alwaysTitle}</p>
+              <ul className="mt-2 space-y-1.5 text-[13px] leading-5 text-muted-foreground">
+                {chrome.always.map((item) => <li key={item}>{item}</li>)}
+              </ul>
+            </div>
+          </div>
         </div>
 
-        <div className="shrink-0 border-t border-border/60 bg-white/92 px-5 py-4 shadow-[0_-18px_32px_rgba(31,42,55,0.08)] backdrop-blur supports-[backdrop-filter]:bg-white/82 sm:px-7 lg:px-8">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2">
-              {steps.map((step, index) => (
-                <button
-                  key={step.id}
-                  type="button"
-                  onClick={() => setCurrentStepIndex(index)}
-                  className={`h-2.5 rounded-full transition-all ${index === currentStepIndex ? "w-10 bg-primary" : "w-2.5 bg-border hover:bg-primary/40"}`}
-                  aria-label={chrome.goToStep(index + 1)}
-                />
-              ))}
-            </div>
-            <p className="text-sm text-muted-foreground">{chrome.stepOf(currentStepIndex + 1, steps.length)}</p>
+        <div className="flex flex-col gap-3 border-t border-border px-6 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+          <div className="flex items-center gap-2">
+            {steps.map((item, dot) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setIndex(dot)}
+                aria-label={chrome.goToStep(dot + 1)}
+                aria-current={dot === index ? "step" : undefined}
+                className={`h-2.5 rounded-full transition-all ${dot === index ? "w-8 bg-primary" : "w-2.5 bg-border hover:bg-primary/40"}`}
+              />
+            ))}
           </div>
-
-          <div className="mt-3 flex flex-col-reverse gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end sm:gap-3">
-            <Button type="button" variant="ghost" onClick={onSkip} className="w-full sm:w-auto">{chrome.skip}</Button>
-            {currentStepIndex > 0 ? (
-              <Button type="button" variant="outline" onClick={() => setCurrentStepIndex((index) => index - 1)} className="w-full sm:w-auto">{chrome.back}</Button>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row">
+            <button type="button" onClick={onSkip} className="h-10 rounded-xl px-4 text-sm font-semibold text-muted-foreground hover:bg-muted">{chrome.skip}</button>
+            {index > 0 ? (
+              <button type="button" onClick={() => setIndex((value) => value - 1)} className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-border px-4 text-sm font-semibold text-foreground hover:bg-secondary">
+                <ArrowLeft className="size-4" /> {chrome.back}
+              </button>
             ) : null}
             {isLast ? (
-              <Button type="button" onClick={onComplete} className="w-full sm:w-auto">{chrome.start}</Button>
+              <button type="button" onClick={onComplete} className="h-10 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90">{chrome.start}</button>
             ) : (
-              <Button type="button" onClick={() => setCurrentStepIndex((index) => Math.min(index + 1, steps.length - 1))} className="w-full sm:w-auto">
-                {chrome.next}
-                <ArrowRight className="size-4" />
-              </Button>
+              <button type="button" onClick={() => setIndex((value) => Math.min(value + 1, steps.length - 1))} className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
+                {chrome.next} <ArrowRight className="size-4" />
+              </button>
             )}
           </div>
         </div>

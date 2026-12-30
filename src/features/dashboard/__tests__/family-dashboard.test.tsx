@@ -112,7 +112,7 @@ describe("FamilyDashboard", () => {
   it("renders a simplified family dashboard focused on recent activity", () => {
     renderDashboard();
 
-    expect(screen.getByText(/Dashboard de seguimiento para Familia Demo/i)).toBeInTheDocument();
+    expect(screen.getByText(/Hola, Familia/i)).toBeInTheDocument();
     expect(screen.getAllByText(/Recursos principales/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Dispositivos/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Usuarios/i).length).toBeGreaterThan(0);

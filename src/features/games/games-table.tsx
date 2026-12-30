@@ -18,6 +18,9 @@ import { buildGameRows } from "@/features/games/game-view";
 import { useLanguage, type AppLanguage } from "@/features/i18n/i18n-context";
 import { useInstitutions } from "@/features/institutions/api";
 import { cn, formatDateTime, getErrorMessage } from "@/lib/utils";
+import { statTone } from "@/lib/stat-tone";
+import { useRevealOnChange } from "@/lib/use-reveal-on-change";
+import { ListEmptyState } from "@/components/list-empty-state";
 
 const gamesMessages: Record<AppLanguage, {
   eyebrow: {
@@ -128,10 +131,10 @@ const gamesMessages: Record<AppLanguage, {
   };
 }> = {
   es: {
-    eyebrow: { default: "Juego", teacher: "Teacher", director: "Director", family: "Family", researcher: "Researcher", institutionAdmin: "Institution admin" },
+    eyebrow: { default: "Juego", teacher: "Docente", director: "Dirección", family: "Familia", researcher: "Investigación", institutionAdmin: "Admin. institucional" },
     title: "Partidas",
     description: {
-      default: "Vista de partidas con contexto de institución, dispositivo, jugadores y desempeño, para seguir el recorrido de sync a partida con una lectura clara.",
+      default: "Cada partida jugada en las MagicBox: cuándo, con qué mazo, quiénes jugaron y cómo les fue.",
       teacher: "Vista de aula para el docente, priorizando qué se jugó, con quién y desde qué dispositivo para conectar rápido actividad y contexto.",
       director: (institutionName) => `Vista de seguimiento institucional de partidas para ${institutionName}, enfocada en volumen, mezcla de participantes y señales generales sin ruido técnico.`,
       family: "Vista simple para entender sesiones, participantes y ritmo general sin entrar en detalle técnico innecesario.",
@@ -174,7 +177,7 @@ const gamesMessages: Record<AppLanguage, {
     eyebrow: { default: "Games", teacher: "Teacher", director: "Director", family: "Family", researcher: "Researcher", institutionAdmin: "Institution admin" },
     title: "Games",
     description: {
-      default: "Game view with institution, device, player and performance context to follow the path from sync to game with a clear reading.",
+      default: "Every game played on the MagicBox: when, with which deck, who played, and how they did.",
       teacher: "Classroom view for teachers, prioritizing what was played, with whom, and from which device so activity and context connect quickly.",
       director: (institutionName) => `Institution-level games view for ${institutionName}, focused on volume, participant mix, and broad signals without technical noise.`,
       family: "Simple view to understand sessions, participants, and overall pace without unnecessary technical detail.",
@@ -214,10 +217,10 @@ const gamesMessages: Record<AppLanguage, {
     actionLabels: { focus: "View focus", active: "Active focus", seeAll: "View all" },
   },
   pt: {
-    eyebrow: { default: "Partidas", teacher: "Teacher", director: "Director", family: "Family", researcher: "Researcher", institutionAdmin: "Institution admin" },
+    eyebrow: { default: "Partidas", teacher: "Docente", director: "Direção", family: "Família", researcher: "Pesquisa", institutionAdmin: "Admin. institucional" },
     title: "Partidas",
     description: {
-      default: "Visão de partidas com contexto de instituição, dispositivo, jogadores e desempenho para seguir o percurso de sync até a partida com leitura clara.",
+      default: "Cada partida jogada nas MagicBox: quando, com qual baralho, quem jogou e como foi.",
       teacher: "Visão de sala para docentes, priorizando o que foi jogado, com quem e em qual dispositivo para conectar rapidamente atividade e contexto.",
       director: (institutionName) => `Visão institucional de partidas para ${institutionName}, focada em volume, mistura de participantes e sinais gerais sem ruído técnico.`,
       family: "Visão simples para entender sessões, participantes e ritmo geral sem detalhe técnico desnecessário.",
@@ -278,7 +281,7 @@ function SummaryCard({
   activeLabel: string;
 }) {
   return (
-    <Card className={cn("border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]", isActive && "ring-2 ring-primary/20")}>
+    <Card data-mb-stat={statTone(Icon)} className={cn("border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]", isActive && "ring-2 ring-primary/20")}>
       <CardContent className="p-5">
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -286,7 +289,7 @@ function SummaryCard({
             <p className="mt-2 text-3xl font-semibold tracking-tight text-foreground">{value}</p>
             {hint ? <p className="mt-2 text-sm leading-6 text-muted-foreground">{hint}</p> : null}
           </div>
-          <div className="rounded-2xl bg-primary/12 p-3 text-primary">
+          <div data-mb-stat-icon className="rounded-2xl bg-primary/12 p-3 text-primary">
             <Icon className="size-5" />
           </div>
         </div>
@@ -354,6 +357,8 @@ export function GamesTable() {
     const value = searchParams.get("access");
     return value === "owned" || value === "institution" || value === "shared" || value === "unresolved" ? value : "all";
   });
+  // Al cambiar un filtro, la pantalla baja a los resultados.
+  const resultsRef = useRevealOnChange<HTMLDivElement>([institutionFilter, playerCountFilter, playerModeFilter, accessFilter]);
   const linkedOwnerUserId = searchParams.get("ownerUserId")?.trim() || "";
   const linkedOwnerUserName = searchParams.get("ownerUserName")?.trim() || "";
   const linkedBleDeviceId = searchParams.get("bleDeviceId")?.trim() || "";
@@ -634,11 +639,11 @@ export function GamesTable() {
         )}
       </div>
 
-      <Card className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
+      <Card ref={resultsRef} className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
         <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
           <div>
             <p className="text-sm font-medium text-foreground">{t.results}</p>
-            <p className="mt-1 text-sm text-muted-foreground">{t.resultsSummary(filtered.length, metrics.totalGames)}</p>
+            <p className="mt-1 text-sm text-muted-foreground" aria-live="polite">{t.resultsSummary(filtered.length, metrics.totalGames)}</p>
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2">
             {activeFilterChips.length > 0 ? activeFilterChips.map((chip) => <Badge key={chip} variant="outline">{chip}</Badge>) : <Badge variant="outline">{t.allView}</Badge>}
@@ -703,8 +708,8 @@ export function GamesTable() {
               <TableBody>
                 {filtered.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={isFamilyView ? 5 : 8} className="py-10 text-center text-sm text-muted-foreground">
-                      {t.table.empty}
+                    <TableCell colSpan={isFamilyView ? 5 : 8} className="p-0">
+                      <ListEmptyState screen="games" filtered={games.length > 0} onClearFilters={resetFilters} />
                     </TableCell>
                   </TableRow>
                 ) : (

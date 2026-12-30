@@ -1,26 +1,46 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f5f9fd;
-  --foreground: #16202c;
+  /* MagicBox Design System 2.0 · Colorful Premium Minimalism */
+  --mb-sky: #40b5e8;
+  --mb-blue: #0875d1;
+  --mb-yellow: #ffd536;
+  --mb-coral: #f65c68;
+  --mb-violet: #9365e8;
+  --mb-mint: #19b989;
+  --mb-blue-bg: #eaf6fd;
+  --mb-violet-ink: #7949d7;
+  --mb-violet-bg: #f2ecfc;
+  --mb-green-ink: #087c59;
+  --mb-green-bg: #e8f9f2;
+  --mb-amber-ink: #956500;
+  --mb-amber-bg: #fff7df;
+  --mb-coral-ink: #b42340;
+  --mb-coral-bg: #fff0f3;
+  --mb-shadow: 0 2px 8px rgba(20, 35, 60, 0.05);
+  --mb-shadow-hover: 0 8px 24px rgba(20, 35, 60, 0.08);
+  --mb-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --background: #f5f8fc;
+  --foreground: #14233c;
   --card: #ffffff;
-  --card-foreground: #16202c;
-  --muted: #edf5fb;
-  --muted-foreground: #566577;
-  --border: #cfddea;
-  --input: #cfddea;
-  --primary: #47b9ef;
+  --card-foreground: #14233c;
+  --muted: #edf2f7;
+  --muted-foreground: #52647a;
+  --border: #dfe8f1;
+  --input: #8293a8;
+  --primary: #086bc1;
   --primary-foreground: #ffffff;
-  --secondary: #e8f3fb;
-  --secondary-foreground: #17455d;
-  --accent: #e7f9f1;
-  --accent-foreground: #207257;
-  --destructive: #dc5b5b;
+  --secondary: #eaf6fd;
+  --secondary-foreground: #086bc1;
+  --accent: #e8f9f2;
+  --accent-foreground: #087c59;
+  --destructive: #b42340;
   --destructive-foreground: #ffffff;
-  --ring: #77cef5;
+  --ring: #0875d1;
   --sidebar: #ffffff;
-  --sidebar-foreground: #20242f;
-  --warning: #f59e0b;
+  --sidebar-foreground: #14233c;
+  --warning: #956500;
 }
 
 @theme inline {
@@ -43,12 +63,18 @@
   --color-ring: var(--ring);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
-  --font-sans: var(--font-manrope);
-  --font-mono: var(--font-geist-mono);
-  --radius-sm: 0.625rem;
-  --radius-md: 0.95rem;
-  --radius-lg: 1.35rem;
-  --radius-xl: 1.75rem;
+  --font-sans: var(--font-jakarta);
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+  --color-brand-sky: var(--mb-sky);
+  --color-brand-blue: var(--mb-blue);
+  --color-brand-yellow: var(--mb-yellow);
+  --color-brand-coral: var(--mb-coral);
+  --color-brand-violet: var(--mb-violet);
+  --color-brand-mint: var(--mb-mint);
 }
 
 * {
@@ -61,17 +87,14 @@ html, body {
 }
 
 html {
-  background: #f5f9fd;
+  background: var(--background);
 }
 
 body {
-  background:
-    radial-gradient(circle at top, rgba(71, 185, 239, 0.14), transparent 30%),
-    radial-gradient(circle at bottom right, rgba(128, 214, 250, 0.1), transparent 24%),
-    linear-gradient(180deg, #ffffff 0%, var(--background) 44%, #f0f7fc 100%);
+  background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-manrope), Arial, Helvetica, sans-serif;
-  letter-spacing: -0.02em;
+  font-family: var(--font-jakarta), system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
 #app-root {
@@ -80,21 +103,127 @@ body {
 }
 
 ::selection {
-  background: rgba(71, 185, 239, 0.24);
+  background: rgba(64, 181, 232, 0.24);
   color: var(--foreground);
 }
 
-a {
-  color: inherit;
-  text-decoration: none;
+/* En la capa base para que las clases de color de cada enlace (text-primary,
+   text-white…) ganen. Fuera de la capa, esta regla las anulaba. */
+@layer base {
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
 }
 
 .soft-panel {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(244, 249, 253, 0.96));
-  border: 1px solid rgba(207, 221, 234, 0.92);
-  box-shadow: 0 18px 42px rgba(33, 59, 87, 0.07);
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: var(--mb-shadow);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 .container-shell {
   @apply w-full px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12;
+}
+
+/* ---------------------------------------------------------------------------
+ * Tarjetas de cifras DS 2.0 (como en el portal de gestión): fondo blanco que
+ * pasa a un pastel del dominio y una forma de color en la esquina.
+ * Se activan con data-mb-stat="<tono>" sobre la tarjeta y data-mb-stat-icon
+ * sobre el contenedor del ícono.
+ * ------------------------------------------------------------------------- */
+.soft-panel[data-mb-stat] {
+  --stat-ink: var(--mb-blue);
+  --stat-bg: var(--mb-blue-bg);
+  --stat-shape: var(--mb-sky);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(135deg, #ffffff 0%, var(--stat-bg) 100%);
+  border-color: color-mix(in srgb, var(--stat-shape) 18%, var(--border));
+  box-shadow: var(--mb-shadow);
+  transition: box-shadow 180ms var(--mb-ease), transform 180ms var(--mb-ease);
+}
+.soft-panel[data-mb-stat]::after {
+  content: "";
+  position: absolute;
+  right: -22px;
+  bottom: -22px;
+  width: 84px;
+  height: 84px;
+  border-radius: 999px;
+  background: var(--stat-shape);
+  opacity: 0.28;
+  z-index: -1;
+}
+.soft-panel[data-mb-stat]:hover { box-shadow: var(--mb-shadow-hover); }
+.soft-panel[data-mb-stat="sky"] { --stat-ink: #0b6fa4; --stat-bg: #eaf6fd; --stat-shape: var(--mb-sky); }
+.soft-panel[data-mb-stat="mint"] { --stat-ink: var(--mb-green-ink); --stat-bg: var(--mb-green-bg); --stat-shape: var(--mb-mint); }
+.soft-panel[data-mb-stat="violet"] { --stat-ink: var(--mb-violet-ink); --stat-bg: var(--mb-violet-bg); --stat-shape: var(--mb-violet); }
+.soft-panel[data-mb-stat="amber"] { --stat-ink: var(--mb-amber-ink); --stat-bg: var(--mb-amber-bg); --stat-shape: var(--mb-yellow); }
+.soft-panel[data-mb-stat="coral"] { --stat-ink: var(--mb-coral-ink); --stat-bg: var(--mb-coral-bg); --stat-shape: var(--mb-coral); }
+[data-mb-stat] [data-mb-stat-icon] {
+  background: #ffffff !important;
+  color: var(--stat-ink) !important;
+  border: 1px solid color-mix(in srgb, var(--stat-shape) 22%, transparent) !important;
+  box-shadow: none !important;
+}
+
+/* Encabezado de página DS 2.0 (hero del portal). */
+.mb-hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid var(--border);
+  border-radius: 1.5rem;
+  background: linear-gradient(120deg, #ffffff 0%, #f4faff 55%, #e3f3fc 100%);
+  box-shadow: var(--mb-shadow);
+}
+.mb-hero::before,
+.mb-hero::after {
+  content: "";
+  position: absolute;
+  border-radius: 999px;
+  z-index: -1;
+}
+.mb-hero::before {
+  width: 220px;
+  height: 220px;
+  right: -40px;
+  top: -70px;
+  background: var(--mb-sky);
+  opacity: 0.22;
+}
+.mb-hero::after {
+  width: 150px;
+  height: 150px;
+  right: 150px;
+  bottom: -95px;
+  background: var(--mb-yellow);
+  opacity: 0.3;
+}
+
+/* Parte de la pantalla que acaba de actualizarse por un filtro o selección. */
+.mb-updated {
+  animation: mb-updated 1.3s var(--mb-ease);
+  outline: none;
+}
+@keyframes mb-updated {
+  0% { box-shadow: 0 0 0 0 rgba(8, 117, 209, 0); }
+  20% { box-shadow: 0 0 0 4px rgba(8, 117, 209, 0.22); }
+  100% { box-shadow: 0 0 0 0 rgba(8, 117, 209, 0); }
 }

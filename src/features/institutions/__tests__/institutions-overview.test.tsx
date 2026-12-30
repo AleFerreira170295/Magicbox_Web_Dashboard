@@ -329,7 +329,7 @@ describe("InstitutionsOverview", () => {
 
     renderInstitutionsOverview();
 
-    expect(screen.getByText("Director")).toBeInTheDocument();
+    expect(screen.getByText("Dirección")).toBeInTheDocument();
     expect(screen.getByText(/Institución activa: Colegio Norte/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getAllByText("Colegio Norte")[0]);

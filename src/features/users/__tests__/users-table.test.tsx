@@ -277,7 +277,7 @@ describe("UsersTable", () => {
 
     renderUsersTable();
 
-    fireEvent.click(screen.getAllByRole("button", { name: /Sin ACL explícita/i }).at(-1)!);
+    fireEvent.click(screen.getAllByRole("button", { name: /Sin permisos especiales/i }).at(-1)!);
 
     expect(screen.queryAllByText("Lucía Gómez").length).toBeGreaterThan(0);
     expect(screen.queryAllByText("Juan Pérez")).toHaveLength(0);
@@ -314,7 +314,7 @@ describe("UsersTable", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Ver foco Con permisos explícitos/i }));
 
-    expect(screen.getByText(/Enfoque · Con ACL explícita/i)).toBeInTheDocument();
+    expect(screen.getByText(/Enfoque · Con permisos especiales/i)).toBeInTheDocument();
     expect(screen.getByText(/1 de 2 usuarios con el recorte actual/i)).toBeInTheDocument();
     expect(screen.queryAllByText("Juan Pérez").length).toBeGreaterThan(0);
   });

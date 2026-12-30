@@ -221,7 +221,7 @@ describe("SyncsTable", () => {
 
     renderSyncsTable();
 
-    expect(screen.getByText("Teacher")).toBeInTheDocument();
+    expect(screen.getByText("Docente")).toBeInTheDocument();
     expect(screen.queryAllByText("historial personal").length).toBeGreaterThan(0);
   });
 
@@ -292,7 +292,7 @@ describe("SyncsTable", () => {
 
     renderSyncsTable();
 
-    expect(screen.getByText("Teacher")).toBeInTheDocument();
+    expect(screen.getByText("Docente")).toBeInTheDocument();
 
     fireEvent.click(screen.getByText("mb-sync-1"));
 
@@ -458,7 +458,7 @@ describe("SyncsTable", () => {
 
     renderSyncsTable();
 
-    expect(screen.getByText("Researcher")).toBeInTheDocument();
+    expect(screen.getByText("Investigación")).toBeInTheDocument();
 
     fireEvent.click(screen.getByText("mb-sync-1"));
 
@@ -534,7 +534,7 @@ describe("SyncsTable", () => {
 
     renderSyncsTable();
 
-    expect(screen.getByText("Family")).toBeInTheDocument();
+    expect(screen.getByText("Familia")).toBeInTheDocument();
     expect(screen.queryByText("Todos los accesos")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByText("mb-sync-1"));

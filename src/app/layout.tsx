@@ -1,16 +1,20 @@
 import type { Metadata } from "next";
-import { Geist_Mono, Manrope } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { Providers } from "./providers";
 
-const manrope = Manrope({
-  variable: "--font-manrope",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+// Plus Jakarta Sans (SIL OFL 1.1) incluida en el sitio: no depende de Google
+// Fonts al compilar ni al cargar la página.
+const jakarta = localFont({
+  variable: "--font-jakarta",
+  display: "swap",
+  src: [
+    { path: "./fonts/PlusJakartaSans-Regular.ttf", weight: "400", style: "normal" },
+    { path: "./fonts/PlusJakartaSans-Medium.ttf", weight: "500", style: "normal" },
+    { path: "./fonts/PlusJakartaSans-SemiBold.ttf", weight: "600", style: "normal" },
+    { path: "./fonts/PlusJakartaSans-Bold.ttf", weight: "700", style: "normal" },
+    { path: "./fonts/PlusJakartaSans-ExtraBold.ttf", weight: "800", style: "normal" },
+  ],
 });
 
 export const metadata: Metadata = {
@@ -24,7 +28,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" className={`${manrope.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang="es" className={`${jakarta.variable} h-full antialiased`}>
       <body className="min-h-full w-full bg-background text-foreground">
         <div id="app-root" className="min-h-full w-full bg-background">
           <Providers>{children}</Providers>

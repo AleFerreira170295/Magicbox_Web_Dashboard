@@ -1,4 +1,4 @@
-const TUTORIAL_VERSION = "v2";
+const TUTORIAL_VERSION = "v3";
 
 function getTutorialKey(userId: string) {
   return `magicbox.web.tutorial.${TUTORIAL_VERSION}.${userId}`;

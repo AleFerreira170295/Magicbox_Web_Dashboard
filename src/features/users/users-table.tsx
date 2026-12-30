@@ -34,6 +34,8 @@ import { useInstitutions } from "@/features/institutions/api";
 import { createUser, deleteUser, updateUser, uploadUserImage, useUsers } from "@/features/users/api";
 import type { CreateUserPayload, UpdateUserPayload, UserMutationPayload, UserRecord } from "@/features/users/types";
 import { cn, formatDateTime, getErrorMessage } from "@/lib/utils";
+import { statTone } from "@/lib/stat-tone";
+import { useRevealOnChange } from "@/lib/use-reveal-on-change";
 
 const userTypeOptions = [
   { value: "web", label: "Web" },
@@ -72,19 +74,19 @@ const roleBundles = [
   },
   {
     role: "teacher",
-    label: "Teacher",
+    label: "Docente",
     hint: "Seguimiento pedagógico y uso operativo básico.",
     permissionKeys: ["game_data:read", "ble_device:read"],
   },
   {
     role: "family",
-    label: "Family",
+    label: "Familia",
     hint: "Lectura acotada orientada a experiencia familiar.",
     permissionKeys: ["game_data:read"],
   },
   {
     role: "researcher",
-    label: "Researcher",
+    label: "Investigación",
     hint: "Consulta de datos con alcance controlado.",
     permissionKeys: ["game_data:read"],
   },
@@ -180,7 +182,7 @@ const usersMessages: Record<AppLanguage, {
 }> = {
   es: {
     header: {
-      eyebrow: { default: "Superadmin", scoped: "Institution admin" },
+      eyebrow: { default: "Superadmin", scoped: "Admin. institucional" },
       title: "Usuarios",
       descriptionDefault: "Gestioná usuarios, roles y permisos explícitos desde un solo lugar.",
       descriptionScoped: (name) => `Vista ajustada a ${name}. Los listados y acciones respetan el acceso disponible.`,
@@ -205,10 +207,10 @@ const usersMessages: Record<AppLanguage, {
       focus: "Enfoque",
       all: "Todos",
       withNotes: "Con observaciones",
-      withAcl: "Con ACL explícita",
+      withAcl: "Con permisos especiales",
       withoutImage: "Sin imagen",
       withImage: "Con imagen",
-      withoutAcl: "Sin ACL explícita",
+      withoutAcl: "Sin permisos especiales",
       teachers: "Docentes",
       admins: "Admins",
       clearFilters: "Limpiar filtros",
@@ -235,7 +237,7 @@ const usersMessages: Record<AppLanguage, {
       empty: "No hay usuarios para mostrar con los filtros actuales.",
       noRole: "sin rol",
       explicitCount: (count) => `${count} explícitos`,
-      noExplicitAcl: "sin ACL explícita",
+      noExplicitAcl: "sin permisos especiales",
       active: "activo",
       deleted: "eliminado",
       image: "imagen",
@@ -356,7 +358,7 @@ const usersMessages: Record<AppLanguage, {
   },
   pt: {
     header: {
-      eyebrow: { default: "Superadmin", scoped: "Institution admin" },
+      eyebrow: { default: "Superadmin", scoped: "Admin. institucional" },
       title: "Usuários",
       descriptionDefault: "Gerencie usuários, papéis e permissões explícitas em um só lugar.",
       descriptionScoped: (name) => `Visão ajustada a ${name}. As listas e ações respeitam o acesso disponível.`,
@@ -381,10 +383,10 @@ const usersMessages: Record<AppLanguage, {
       focus: "Foco",
       all: "Todos",
       withNotes: "Com observações",
-      withAcl: "Com ACL explícita",
+      withAcl: "Com permissões especiais",
       withoutImage: "Sem imagem",
       withImage: "Com imagem",
-      withoutAcl: "Sem ACL explícita",
+      withoutAcl: "Sem permissões especiais",
       teachers: "Docentes",
       admins: "Admins",
       clearFilters: "Limpar filtros",
@@ -679,7 +681,7 @@ function SummaryCard({
   activeLabel: string;
 }) {
   return (
-    <Card className={cn("border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]", isActive && "ring-2 ring-primary/20")}>
+    <Card data-mb-stat={statTone(Icon)} className={cn("border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]", isActive && "ring-2 ring-primary/20")}>
       <CardContent className="p-5">
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -687,7 +689,7 @@ function SummaryCard({
             <p className="mt-2 text-3xl font-semibold tracking-tight text-foreground">{value}</p>
             {hint ? <p className="mt-2 text-sm leading-6 text-muted-foreground">{hint}</p> : null}
           </div>
-          <div className="rounded-2xl bg-primary/12 p-3 text-primary">
+          <div data-mb-stat-icon className="rounded-2xl bg-primary/12 p-3 text-primary">
             <Icon className="size-5" />
           </div>
         </div>
@@ -750,8 +752,12 @@ export function UsersTable() {
   const [institutionFilter, setInstitutionFilter] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
   const [focusFilter, setFocusFilter] = useState<UsersFocusFilter>("all");
+  // Al cambiar un filtro, la pantalla baja a los resultados.
+  const resultsRef = useRevealOnChange<HTMLDivElement>([institutionFilter, roleFilter, focusFilter]);
   const [mode, setMode] = useState<FormMode>("edit");
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  // Al elegir un elemento, la pantalla baja a su detalle.
+  const detailRef = useRevealOnChange<HTMLDivElement>([selectedUserId], Boolean(selectedUserId));
   const [form, setForm] = useState<UserFormState>(emptyFormState);
   const [feedback, setFeedback] = useState<FeedbackState>(null);
   const [permissionBusy, setPermissionBusy] = useState(false);
@@ -1379,7 +1385,7 @@ export function UsersTable() {
           <CardDescription>
             {mode === "create"
               ? canCreateUsers
-                ? "Alta inicial conectada al backend real."
+                ? "Completá los datos para crear el usuario."
                 : "Tu perfil actual puede consultar usuarios, pero no dar de alta nuevos registros."
               : canUpdateUsers
                 ? "Datos base del usuario, vínculo institucional y tipo de acceso."
@@ -1490,7 +1496,7 @@ export function UsersTable() {
                       })}
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      Estos roles se guardan en backend. Los permisos finos se ajustan abajo desde ACL.
+                      El rol define qué puede ver y hacer la persona. Más abajo podés ajustar permisos puntuales.
                     </p>
                   </div>
                   <div className="space-y-2 md:col-span-2">
@@ -1770,11 +1776,11 @@ export function UsersTable() {
         </CardContent>
       </Card>
 
-      <Card className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
+      <Card ref={resultsRef} className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
         <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
           <div>
             <p className="text-sm font-medium text-foreground">{t.results.title}</p>
-            <p className="mt-1 text-sm text-muted-foreground">{t.results.summary(filtered.length, metrics.totalUsers)}</p>
+            <p className="mt-1 text-sm text-muted-foreground" aria-live="polite">{t.results.summary(filtered.length, metrics.totalUsers)}</p>
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2">
             {activeFilterChips.length > 0 ? activeFilterChips.map((chip) => <Badge key={chip} variant="outline">{chip}</Badge>) : <Badge variant="outline">{t.results.overview}</Badge>}
@@ -1899,7 +1905,7 @@ export function UsersTable() {
         <div className="contents">
           <div className={cn("hidden 2xl:block", isFormModalOpen && "2xl:hidden")}>{renderUserEditorPanel()}</div>
 
-          <Card className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)] 2xl:col-span-2">
+          <Card ref={detailRef} className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)] 2xl:col-span-2">
             <CardHeader>
               <CardTitle>{t.side.quickLinks}</CardTitle>
               <CardDescription>
