@@ -20,6 +20,7 @@ import { useInstitutions } from "@/features/institutions/api";
 import { cn, formatDateTime, getErrorMessage } from "@/lib/utils";
 import { statTone } from "@/lib/stat-tone";
 import { useRevealOnChange } from "@/lib/use-reveal-on-change";
+import { ListEmptyState } from "@/components/list-empty-state";
 
 const gamesMessages: Record<AppLanguage, {
   eyebrow: {
@@ -707,8 +708,8 @@ export function GamesTable() {
               <TableBody>
                 {filtered.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={isFamilyView ? 5 : 8} className="py-10 text-center text-sm text-muted-foreground">
-                      {t.table.empty}
+                    <TableCell colSpan={isFamilyView ? 5 : 8} className="p-0">
+                      <ListEmptyState screen="games" filtered={games.length > 0} onClearFilters={resetFilters} />
                     </TableCell>
                   </TableRow>
                 ) : (
