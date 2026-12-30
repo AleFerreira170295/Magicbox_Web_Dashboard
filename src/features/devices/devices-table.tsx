@@ -24,6 +24,7 @@ import { useInstitutions } from "@/features/institutions/api";
 import { useSyncSessions } from "@/features/syncs/api";
 import { cn, formatDateTime, getErrorMessage } from "@/lib/utils";
 import { statTone } from "@/lib/stat-tone";
+import { useRevealOnChange } from "@/lib/use-reveal-on-change";
 
 export const devicesMessages: Record<AppLanguage, {
   eyebrow: { default: string; teacher: string; director: string; institutionAdmin: string };
@@ -624,6 +625,8 @@ export function DevicesTable() {
     const value = searchParams.get("access");
     return value === "owned" || value === "institution" || value === "shared" || value === "unresolved" ? value : "all";
   });
+  // Al cambiar un filtro, la pantalla baja a los resultados.
+  const resultsRef = useRevealOnChange<HTMLDivElement>([institutionFilter, scopeFilter, focusFilter, accessFilter]);
   const linkedOwnerUserId = searchParams.get("ownerUserId")?.trim() || "";
   const linkedOwnerUserName = searchParams.get("ownerUserName")?.trim() || "";
 
@@ -917,11 +920,11 @@ export function DevicesTable() {
         )}
       </div>
 
-      <Card className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
+      <Card ref={resultsRef} className="scroll-mt-6 border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
         <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
           <div>
             <p className="text-sm font-medium text-foreground">{t.results.title}</p>
-            <p className="mt-1 text-sm text-muted-foreground">{t.results.summary(filtered.length, metrics.total)}</p>
+            <p className="mt-1 text-sm text-muted-foreground" aria-live="polite">{t.results.summary(filtered.length, metrics.total)}</p>
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2">
             {activeFilterChips.length > 0 ? activeFilterChips.map((chip) => <Badge key={chip} variant="outline">{chip}</Badge>) : <Badge variant="outline">{t.chips.overview}</Badge>}
