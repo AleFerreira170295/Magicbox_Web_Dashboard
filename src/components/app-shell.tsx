@@ -327,7 +327,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
 
             {/* Celular y tablet: barra con marca, pantalla actual y menú en fila. */}
-            <header className="sticky top-0 z-20 border-b border-border bg-background/95 backdrop-blur-md xl:hidden">
+            <header data-mb-sticky-header className="sticky top-0 z-20 border-b border-border bg-background/95 backdrop-blur-md xl:hidden">
               <div className="container-shell flex items-center justify-between gap-3 py-3">
                 <Link href="/dashboard" className="flex min-w-0 items-center gap-2" aria-label="MagicBox">
                   <BrandLogo variant="icon" className="w-8" />
