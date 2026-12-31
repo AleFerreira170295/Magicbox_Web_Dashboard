@@ -185,22 +185,22 @@ describe("PermissionsCenter", () => {
     renderPermissionsCenter();
 
     expect(screen.getByText("Admin. institucional")).toBeInTheDocument();
-    expect(screen.getByText("lectura institucional")).toBeInTheDocument();
-    expect(screen.getByText("ACL legible")).toBeInTheDocument();
-    expect(screen.getByText("features legibles")).toBeInTheDocument();
+    expect(screen.getByText("vista de la institución")).toBeInTheDocument();
+    expect(screen.getByText("permisos visibles")).toBeInTheDocument();
+    expect(screen.getByText("módulos visibles")).toBeInTheDocument();
   });
 
   it("renders operational ACL filters for institution-admin review", () => {
     renderPermissionsCenter();
 
-    const scopeSelect = screen.getByLabelText("Scope") as HTMLSelectElement;
+    const scopeSelect = screen.getByLabelText("Alcance") as HTMLSelectElement;
     fireEvent.change(scopeSelect, { target: { value: "global" } });
 
     expect(scopeSelect.value).toBe("global");
     expect(screen.getByLabelText("Buscar")).toBeInTheDocument();
-    expect(screen.getByLabelText("Feature")).toBeInTheDocument();
-    expect(screen.getByLabelText("Action")).toBeInTheDocument();
-    expect(screen.getByLabelText("Señal")).toBeInTheDocument();
+    expect(screen.getByLabelText("Módulo")).toBeInTheDocument();
+    expect(screen.getByLabelText("Acción")).toBeInTheDocument();
+    expect(screen.getByLabelText("Tipo")).toBeInTheDocument();
   });
 
   it("applies quick governance presets for ACL review", () => {
@@ -230,7 +230,7 @@ describe("PermissionsCenter", () => {
 
     renderPermissionsCenter();
 
-    expect(screen.getByText("contrato incompleto")).toBeInTheDocument();
+    expect(screen.getByText("acceso incompleto")).toBeInTheDocument();
     expect(screen.getByText(/institution-admin debería llegar con lectura de access-control y feature/i)).toBeInTheDocument();
   });
 });
