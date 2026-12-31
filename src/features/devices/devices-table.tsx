@@ -5,11 +5,10 @@ import { useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { PaginationPageSize } from "@/components/ui/list-pagination-controls";
-import { Cable, Home, Search, ShieldCheck, Smartphone, University, UserRound, Wifi } from "lucide-react";
+import { Cable, Home, ShieldCheck, Smartphone, UserRound, Wifi } from "lucide-react";
 import { SectionHeader } from "@/components/section-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ListPaginationControls, useListPagination } from "@/components/ui/list-pagination-controls";
 import { useNotifications } from "@/components/ui/notifications";
@@ -24,9 +23,9 @@ import { useLanguage, type AppLanguage } from "@/features/i18n/i18n-context";
 import { useInstitutions } from "@/features/institutions/api";
 import { useSyncSessions } from "@/features/syncs/api";
 import { cn, formatDateTime, getErrorMessage } from "@/lib/utils";
-import { statTone } from "@/lib/stat-tone";
 import { useRevealOnChange } from "@/lib/use-reveal-on-change";
 import { ListEmptyState } from "@/components/list-empty-state";
+import { ListCard, ListToolbar, Muted, NameCell, StatGrid, StatTile, StatusPill, ToolbarSelect, accessView, deviceStatusView, formatListDate, resultsText } from "@/components/list-kit";
 
 export const devicesMessages: Record<AppLanguage, {
   eyebrow: { default: string; teacher: string; director: string; institutionAdmin: string };
@@ -114,7 +113,7 @@ export const devicesMessages: Record<AppLanguage, {
     },
     chips: { activeInstitution: (name) => `Institución activa: ${name}`, filteredUser: (name) => `Usuario filtrado: ${name}`, overview: "Vista general", clear: "Limpiar" },
     accessPanel: { title: "Acceso disponible", hint: "Filtrá por relación de acceso para entender por qué aparece cada dispositivo.", results: (count) => `${count} resultados` },
-    summaries: { devices: "Dispositivos", home: "Home", institution: "Institución", online: "Online", withActivity: "Con actividad", withoutSync: "Sin sync visible", withoutOwner: "Sin responsable", review: "Conviene revisar", withOwner: "Con responsable", withMetadata: "Con metadata" },
+    summaries: { devices: "Dispositivos", home: "Home", institution: "Institución", online: "En línea", withActivity: "Con actividad", withoutSync: "Sin sincronizar", withoutOwner: "Sin responsable", review: "Conviene revisar", withOwner: "Con responsable", withMetadata: "Con metadata" },
     results: { title: "Resultados", summary: (filtered, total) => `${filtered} de ${total} dispositivos con el recorte actual.` },
     focus: { title: "Enfocar revisión", hint: "Recortá el parque por señales blandas antes de abrir el detalle.", clear: "Limpiar foco" },
     list: {
@@ -167,7 +166,7 @@ export const devicesMessages: Record<AppLanguage, {
     },
     chips: { activeInstitution: (name) => `Active institution: ${name}`, filteredUser: (name) => `Filtered user: ${name}`, overview: "Overview", clear: "Clear" },
     accessPanel: { title: "Available access", hint: "Filter by access relation to understand why each device appears.", results: (count) => `${count} results` },
-    summaries: { devices: "Devices", home: "Home", institution: "Institution", online: "Online", withActivity: "With activity", withoutSync: "Without visible sync", withoutOwner: "Without owner", review: "Needs review", withOwner: "With owner", withMetadata: "With metadata" },
+    summaries: { devices: "Devices", home: "Home", institution: "Institution", online: "Online", withActivity: "With activity", withoutSync: "Never synced", withoutOwner: "Without owner", review: "Needs review", withOwner: "With owner", withMetadata: "With metadata" },
     results: { title: "Results", summary: (filtered, total) => `${filtered} of ${total} devices match the current view.` },
     focus: { title: "Focus review", hint: "Trim the fleet by soft signals before opening details.", clear: "Clear focus" },
     list: {
@@ -208,7 +207,7 @@ export const devicesMessages: Record<AppLanguage, {
     },
     chips: { activeInstitution: (name) => `Instituição ativa: ${name}`, filteredUser: (name) => `Usuário filtrado: ${name}`, overview: "Visão geral", clear: "Limpar" },
     accessPanel: { title: "Acesso disponível", hint: "Filtre por relação de acesso para entender por que cada dispositivo aparece.", results: (count) => `${count} resultados` },
-    summaries: { devices: "Dispositivos", home: "Home", institution: "Instituição", online: "Online", withActivity: "Com atividade", withoutSync: "Sem sync visível", withoutOwner: "Sem responsável", review: "Convém revisar", withOwner: "Com responsável", withMetadata: "Com metadata" },
+    summaries: { devices: "Dispositivos", home: "Home", institution: "Instituição", online: "On-line", withActivity: "Com atividade", withoutSync: "Sem sincronizar", withoutOwner: "Sem responsável", review: "Convém revisar", withOwner: "Com responsável", withMetadata: "Com metadata" },
     results: { title: "Resultados", summary: (filtered, total) => `${filtered} de ${total} dispositivos com o recorte atual.` },
     focus: { title: "Focar revisão", hint: "Recorte o parque por sinais suaves antes de abrir o detalhe.", clear: "Limpar foco" },
     list: {
@@ -242,56 +241,46 @@ type DeviceFormState = {
   status: string;
 };
 
-function SummaryCard({
-  label,
-  value,
-  hint,
-  icon: Icon,
-  onSelect,
-  isActive = false,
-  actionLabel,
-  activeLabel,
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-  icon: React.ComponentType<{ className?: string }>;
-  onSelect?: () => void;
-  isActive?: boolean;
-  actionLabel: string;
-  activeLabel: string;
-}) {
-  return (
-    <Card data-mb-stat={statTone(Icon)} className={cn("border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]", isActive && "ring-2 ring-primary/20")}>
-      <CardContent className="p-5">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-sm text-muted-foreground">{label}</p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight text-foreground">{value}</p>
-            {hint ? <p className="mt-2 text-sm leading-6 text-muted-foreground">{hint}</p> : null}
-          </div>
-          <div data-mb-stat-icon className="rounded-2xl bg-primary/12 p-3 text-primary">
-            <Icon className="size-5" />
-          </div>
-        </div>
-        {onSelect ? (
-          <button
-            type="button"
-            onClick={onSelect}
-            aria-label={`${isActive ? activeLabel : actionLabel} ${label}`}
-            className={cn(
-              "mt-4 inline-flex rounded-full border px-3 py-1.5 text-xs font-medium transition",
-              isActive
-                ? "border-primary/30 bg-primary/10 text-primary"
-                : "border-border/70 bg-white/80 text-foreground hover:border-primary/30 hover:bg-primary/5",
-            )}
-          >
-            {isActive ? activeLabel : actionLabel}
-          </button>
-        ) : null}
-      </CardContent>
-    </Card>
-  );
+const devicesListText: Record<AppLanguage, {
+  boxes: string; split: (inst: number, home: number) => string; noSync: string; noSyncHint: string; search: string;
+  type: string; typeAll: string; typeInstitution: string; typeHome: string; homeHint: string; noInstitution: string;
+  focus: string; focusAll: string; focusReview: string; noun: string;
+  games: (n: number) => string; syncs: (n: number) => string;
+  cols: { box: string; where: string; activity: string };
+  access: { owned: string; institution: string; shared: string; unresolved: string };
+}> = {
+  es: {
+    boxes: "Cajas", split: (i, h) => `${i} en instituciones · ${h} en hogares`, noSync: "Sin sincronizar", noSyncHint: "Nunca enviaron partidas",
+    search: "Buscar por nombre, código, institución o responsable",
+    type: "Tipo", typeAll: "Todas", typeInstitution: "Institución", typeHome: "Hogar", homeHint: "Uso familiar", noInstitution: "Sin institución",
+    focus: "Ver", focusAll: "Todas las cajas", focusReview: "Para revisar", noun: "cajas",
+    games: (n) => (n === 1 ? "1 partida" : `${n} partidas`), syncs: (n) => (n === 1 ? "1 envío" : `${n} envíos`),
+    cols: { box: "Caja", where: "Dónde está", activity: "Actividad" },
+    access: { owned: "Mis cajas", institution: "Mi institución", shared: "Compartidas", unresolved: "Sin asignar" },
+  },
+  en: {
+    boxes: "Boxes", split: (i, h) => `${i} in institutions · ${h} at home`, noSync: "Never synced", noSyncHint: "No games sent yet",
+    search: "Search by name, code, institution, or owner",
+    type: "Type", typeAll: "All", typeInstitution: "Institution", typeHome: "Home", homeHint: "Family use", noInstitution: "No institution",
+    focus: "Show", focusAll: "All boxes", focusReview: "To review", noun: "boxes",
+    games: (n) => (n === 1 ? "1 game" : `${n} games`), syncs: (n) => (n === 1 ? "1 sync" : `${n} syncs`),
+    cols: { box: "Box", where: "Where it is", activity: "Activity" },
+    access: { owned: "My boxes", institution: "My institution", shared: "Shared", unresolved: "Unassigned" },
+  },
+  pt: {
+    boxes: "Caixas", split: (i, h) => `${i} em instituições · ${h} em casas`, noSync: "Sem sincronizar", noSyncHint: "Nunca enviaram partidas",
+    search: "Buscar por nome, código, instituição ou responsável",
+    type: "Tipo", typeAll: "Todas", typeInstitution: "Instituição", typeHome: "Casa", homeHint: "Uso familiar", noInstitution: "Sem instituição",
+    focus: "Ver", focusAll: "Todas as caixas", focusReview: "Para revisar", noun: "caixas",
+    games: (n) => (n === 1 ? "1 partida" : `${n} partidas`), syncs: (n) => (n === 1 ? "1 envio" : `${n} envios`),
+    cols: { box: "Caixa", where: "Onde está", activity: "Atividade" },
+    access: { owned: "Minhas caixas", institution: "Minha instituição", shared: "Compartilhadas", unresolved: "Sem atribuição" },
+  },
+};
+
+/** Una caja tiene responsable si figura su usuario, nombre o correo. */
+export function hasDeviceOwner(device: { ownerUserId?: string | null; ownerUserName?: string | null; ownerUserEmail?: string | null }) {
+  return Boolean(device.ownerUserId || device.ownerUserName || device.ownerUserEmail);
 }
 
 export function statusLabel(status?: string | null, fallback = "sin estado") {
@@ -627,6 +616,7 @@ export function DevicesTable() {
     const value = searchParams.get("access");
     return value === "owned" || value === "institution" || value === "shared" || value === "unresolved" ? value : "all";
   });
+  const DL = devicesListText[language];
   // Al cambiar un filtro, la pantalla baja a los resultados.
   const resultsRef = useRevealOnChange<HTMLDivElement>([institutionFilter, scopeFilter, focusFilter, accessFilter]);
   const linkedOwnerUserId = searchParams.get("ownerUserId")?.trim() || "";
@@ -728,11 +718,11 @@ export function DevicesTable() {
       const matchesFocus = (() => {
         switch (focusFilter) {
           case "review":
-            return !device.ownerUserId || !device.status || Object.keys(device.deviceMetadata || {}).length === 0;
+            return !hasDeviceOwner(device) || !device.status || Object.keys(device.deviceMetadata || {}).length === 0;
           case "no_owner":
-            return !device.ownerUserId;
+            return !hasDeviceOwner(device);
           case "with_owner":
-            return Boolean(device.ownerUserId);
+            return hasDeviceOwner(device);
           case "no_status":
             return !device.status;
           case "no_metadata":
@@ -801,12 +791,12 @@ export function DevicesTable() {
     const onlineDevices = deviceRows.filter((device) => (device.status || "").toLowerCase().includes("online") || (device.status || "").toLowerCase().includes("active")).length;
     const homeDevices = deviceRows.filter((device) => device.assignmentScope === "home").length;
     const institutionDevices = deviceRows.filter((device) => device.assignmentScope === "institution").length;
-    const devicesWithOwner = deviceRows.filter((device) => Boolean(device.ownerUserId)).length;
+    const devicesWithOwner = deviceRows.filter((device) => hasDeviceOwner(device)).length;
     const devicesWithMetadata = deviceRows.filter((device) => Object.keys(device.deviceMetadata || {}).length > 0).length;
-    const devicesWithoutOwner = deviceRows.filter((device) => !device.ownerUserId).length;
+    const devicesWithoutOwner = deviceRows.filter((device) => !hasDeviceOwner(device)).length;
     const devicesWithoutStatus = deviceRows.filter((device) => !device.status).length;
     const devicesWithoutMetadata = deviceRows.filter((device) => Object.keys(device.deviceMetadata || {}).length === 0).length;
-    const reviewDevices = deviceRows.filter((device) => !device.ownerUserId || !device.status || Object.keys(device.deviceMetadata || {}).length === 0).length;
+    const reviewDevices = deviceRows.filter((device) => !hasDeviceOwner(device) || !device.status || Object.keys(device.deviceMetadata || {}).length === 0).length;
 
     return {
       total: deviceRows.length,
@@ -894,285 +884,167 @@ export function DevicesTable() {
         }
       />
 
-      {(scopedInstitutionName || linkedOwnerUserId) ? (
-        <div className="flex flex-wrap gap-2">
-          {scopedInstitutionName ? <Badge variant="outline">{t.chips.activeInstitution(scopedInstitutionName)}</Badge> : null}
-          {linkedOwnerUserId ? <Badge variant="outline">{t.chips.filteredUser(linkedOwnerUserName || linkedOwnerUserId)}</Badge> : null}
-        </div>
-      ) : null}
+      {devicesQuery.isLoading ? (
+        <StatGrid>{Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-[74px] rounded-2xl" />)}</StatGrid>
+      ) : (
+        <StatGrid>
+          <StatTile label={DL.boxes} value={metrics.total} icon={Smartphone} hint={DL.split(metrics.institutionDevices, metrics.homeDevices)} onSelect={resetFilters} isActive={activeFilterChips.length === 0} />
+          <StatTile label={t.summaries.online} value={metrics.onlineDevices} icon={Wifi} onSelect={() => setFocusFilter(focusFilter === "online" ? "all" : "online")} isActive={focusFilter === "online"} />
+          <StatTile label={DL.noSync} value={metrics.devicesWithoutSync} icon={ShieldCheck} hint={DL.noSyncHint} onSelect={() => setFocusFilter(focusFilter === "without_sync" ? "all" : "without_sync")} isActive={focusFilter === "without_sync"} />
+          <StatTile label={t.summaries.withoutOwner} value={metrics.devicesWithoutOwner} icon={UserRound} onSelect={() => setFocusFilter(focusFilter === "no_owner" ? "all" : "no_owner")} isActive={focusFilter === "no_owner"} />
+        </StatGrid>
+      )}
 
-      <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(220px,1fr))]">
-        {devicesQuery.isLoading ? (
-          Array.from({ length: 6 }).map((_, index) => <Skeleton key={index} className="h-32 rounded-2xl" />)
-        ) : (
-          <>
-            {isDirectorView ? (
-              <>
-                <SummaryCard label={t.summaries.devices} value={String(metrics.total)} icon={Smartphone} onSelect={resetFilters} isActive={focusFilter === "all" && accessFilter === "all" && scopeFilter === "all" && institutionFilter === (scopedInstitutionId || "all") && !query.trim()} actionLabel={t.actions.viewAll} activeLabel={t.actions.active} />
-                <SummaryCard label={t.summaries.institution} value={String(metrics.institutionDevices)} icon={University} onSelect={() => setScopeFilter("institution")} isActive={scopeFilter === "institution"} actionLabel={t.actions.filter} activeLabel={t.actions.active} />
-                <SummaryCard label={t.summaries.online} value={String(metrics.onlineDevices)} icon={Wifi} onSelect={() => setFocusFilter("online")} isActive={focusFilter === "online"} actionLabel={t.actions.focus} activeLabel={t.actions.active} />
-                <SummaryCard label={t.summaries.withActivity} value={String(metrics.devicesWithActivity)} icon={ShieldCheck} onSelect={() => setFocusFilter("with_activity")} isActive={focusFilter === "with_activity"} actionLabel={t.actions.focus} activeLabel={t.actions.active} />
-                <SummaryCard label={t.summaries.withoutSync} value={String(metrics.devicesWithoutSync)} icon={Wifi} onSelect={() => setFocusFilter("without_sync")} isActive={focusFilter === "without_sync"} actionLabel={t.actions.focus} activeLabel={t.actions.active} />
-                <SummaryCard label={t.summaries.withoutOwner} value={String(metrics.devicesWithoutOwner)} icon={UserRound} onSelect={() => setFocusFilter("no_owner")} isActive={focusFilter === "no_owner"} actionLabel={t.actions.focus} activeLabel={t.actions.active} />
-                <SummaryCard label={t.summaries.review} value={String(metrics.reviewDevices)} icon={Home} onSelect={() => setFocusFilter("review")} isActive={focusFilter === "review"} actionLabel={t.actions.focus} activeLabel={t.actions.active} />
-              </>
-            ) : (
-              <>
-                <SummaryCard label={t.summaries.devices} value={String(metrics.total)} icon={Smartphone} onSelect={resetFilters} isActive={focusFilter === "all" && accessFilter === "all" && scopeFilter === "all" && institutionFilter === (scopedInstitutionId || "all") && !query.trim()} actionLabel={t.actions.viewAll} activeLabel={t.actions.active} />
-                <SummaryCard label={t.summaries.home} value={String(metrics.homeDevices)} icon={Home} onSelect={() => setScopeFilter("home")} isActive={scopeFilter === "home"} actionLabel={t.actions.filter} activeLabel={t.actions.active} />
-                <SummaryCard label={t.summaries.institution} value={String(metrics.institutionDevices)} icon={University} onSelect={() => setScopeFilter("institution")} isActive={scopeFilter === "institution"} actionLabel={t.actions.filter} activeLabel={t.actions.active} />
-                <SummaryCard label={t.summaries.online} value={String(metrics.onlineDevices)} icon={Wifi} onSelect={() => setFocusFilter("online")} isActive={focusFilter === "online"} actionLabel={t.actions.focus} activeLabel={t.actions.active} />
-                <SummaryCard label={t.summaries.withoutSync} value={String(metrics.devicesWithoutSync)} icon={Wifi} onSelect={() => setFocusFilter("without_sync")} isActive={focusFilter === "without_sync"} actionLabel={t.actions.focus} activeLabel={t.actions.active} />
-                <SummaryCard label={t.summaries.withOwner} value={String(metrics.devicesWithOwner)} icon={UserRound} onSelect={() => setFocusFilter("with_owner")} isActive={focusFilter === "with_owner"} actionLabel={t.actions.focus} activeLabel={t.actions.active} />
-                <SummaryCard label={t.summaries.withMetadata} value={String(metrics.devicesWithMetadata)} icon={ShieldCheck} onSelect={() => setFocusFilter("with_metadata")} isActive={focusFilter === "with_metadata"} actionLabel={t.actions.focus} activeLabel={t.actions.active} />
-              </>
-            )}
-          </>
-        )}
-      </div>
-
-      <Card ref={resultsRef} className="scroll-mt-6 border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
-        <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
-          <div>
-            <p className="text-sm font-medium text-foreground">{t.results.title}</p>
-            <p className="mt-1 text-sm text-muted-foreground" aria-live="polite">{t.results.summary(filtered.length, metrics.total)}</p>
+      <ListToolbar
+        query={query}
+        onQuery={setQuery}
+        placeholder={DL.search}
+        activeCount={activeFilterChips.length}
+        onClear={() => {
+          resetFilters();
+          if (linkedOwnerUserId) router.push(pathname);
+        }}
+        extra={(scopedInstitutionName || linkedOwnerUserId) ? (
+          <div className="flex flex-wrap gap-2">
+            {scopedInstitutionName ? <Badge variant="outline">{t.chips.activeInstitution(scopedInstitutionName)}</Badge> : null}
+            {linkedOwnerUserId ? <Badge variant="outline">{t.chips.filteredUser(linkedOwnerUserName || linkedOwnerUserId)}</Badge> : null}
           </div>
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            {activeFilterChips.length > 0 ? activeFilterChips.map((chip) => <Badge key={chip} variant="outline">{chip}</Badge>) : <Badge variant="outline">{t.chips.overview}</Badge>}
-            {activeFilterChips.length > 0 ? (
-              <Button type="button" variant="ghost" size="sm" onClick={resetFilters}>
-                {t.chips.clear}
-              </Button>
-            ) : null}
-          </div>
-        </CardContent>
-      </Card>
+        ) : undefined}
+      >
+        <ToolbarSelect<"all" | "home" | "institution">
+          label={DL.type}
+          value={scopeFilter}
+          onChange={setScopeFilter}
+          options={[{ value: "all", label: DL.typeAll }, { value: "institution", label: DL.typeInstitution }, { value: "home", label: DL.typeHome }]}
+        />
+        <ToolbarSelect
+          label={t.editor.institution}
+          value={institutionFilter}
+          onChange={setInstitutionFilter}
+          disabled={institutionFilterDisabled}
+          options={[{ value: "all", label: t.filters.allInstitutions }, ...institutions.map((institution) => ({ value: institution.id, label: institution.name }))]}
+        />
+        <ToolbarSelect<"all" | "owned" | "institution" | "shared" | "unresolved">
+          label={t.table.access}
+          value={accessFilter}
+          onChange={setAccessFilter}
+          options={[
+            { value: "all", label: t.filters.accessAll },
+            { value: "owned", label: DL.access.owned },
+            { value: "institution", label: DL.access.institution },
+            { value: "shared", label: DL.access.shared },
+            { value: "unresolved", label: DL.access.unresolved },
+          ]}
+        />
+        <ToolbarSelect<DeviceFocusFilter>
+          label={DL.focus}
+          value={focusFilter}
+          onChange={setFocusFilter}
+          options={[
+            { value: "all", label: DL.focusAll },
+            { value: "review", label: DL.focusReview },
+            { value: "online", label: t.summaries.online },
+            { value: "with_activity", label: t.summaries.withActivity },
+            { value: "without_sync", label: DL.noSync },
+            { value: "no_owner", label: t.summaries.withoutOwner },
+            { value: "with_owner", label: t.summaries.withOwner },
+          ]}
+        />
+      </ListToolbar>
 
-      <div className="grid gap-6 2xl:grid-cols-[minmax(0,1.35fr)_420px]">
-        <Card className="self-start border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
-          <CardHeader>
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-              <div>
-                <CardTitle>{t.list.title}</CardTitle>
-                <CardDescription>
-                  {isTeacherView
-                    ? t.list.descriptionTeacher
-                    : isDirectorView
-                    ? t.list.descriptionDirector
-                    : t.list.descriptionDefault}
-                </CardDescription>
-              </div>
-              <ListPaginationControls
-                pageSize={pagination.pageSize}
-                setPageSize={pagination.setPageSize}
-                currentPage={pagination.currentPage}
-                totalPages={pagination.totalPages}
-                totalItems={pagination.totalItems}
-                paginationStart={pagination.paginationStart}
-                paginationEnd={pagination.paginationEnd}
-                goToPreviousPage={pagination.goToPreviousPage}
-                goToNextPage={pagination.goToNextPage}
-              />
+      <div ref={resultsRef} className="scroll-mt-6">
+        <ListCard
+          title={t.list.title}
+          count={resultsText(language, filtered.length, metrics.total, DL.noun)}
+          footer={filtered.length > 0 ? (
+            <ListPaginationControls
+              pageSize={pagination.pageSize}
+              setPageSize={pagination.setPageSize}
+              currentPage={pagination.currentPage}
+              totalPages={pagination.totalPages}
+              totalItems={pagination.totalItems}
+              paginationStart={pagination.paginationStart}
+              paginationEnd={pagination.paginationEnd}
+              goToPreviousPage={pagination.goToPreviousPage}
+              goToNextPage={pagination.goToNextPage}
+            />
+          ) : undefined}
+        >
+          {devicesQuery.isLoading ? (
+            <div className="p-6">
+              <Skeleton className="h-72 w-full rounded-xl" />
             </div>
-          </CardHeader>
-          <CardContent className="overflow-x-auto p-0">
-            {devicesQuery.isLoading ? (
-              <div className="p-6">
-                <Skeleton className="h-72 w-full rounded-none" />
-              </div>
-            ) : devicesQuery.error ? (
-              <div className="p-6 text-sm text-destructive">{getErrorMessage(devicesQuery.error)}</div>
-            ) : (
-              <Table>
-                <TableHeader className="sticky top-0 z-10 bg-white/95 backdrop-blur-sm">
+          ) : devicesQuery.error ? (
+            <div className="p-6 text-sm text-destructive">{getErrorMessage(devicesQuery.error)}</div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead>{DL.cols.box}</TableHead>
+                  <TableHead>{DL.cols.where}</TableHead>
+                  <TableHead>{t.table.owner}</TableHead>
+                  <TableHead>{DL.cols.activity}</TableHead>
+                  <TableHead>{t.table.state}</TableHead>
+                  <TableHead>{t.table.access}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filtered.length === 0 ? (
                   <TableRow>
-                    <TableHead>{t.table.name}</TableHead>
-                    <TableHead>Device ID</TableHead>
-                    <TableHead>{t.table.scope}</TableHead>
-                    <TableHead>{t.table.location}</TableHead>
-                    <TableHead>{t.table.owner}</TableHead>
-                    <TableHead>{t.table.access}</TableHead>
-                    <TableHead>{t.table.state}</TableHead>
+                    <TableCell colSpan={6} className="p-0">
+                      <ListEmptyState screen="devices" filtered={deviceRows.length > 0} onClearFilters={resetFilters} />
+                    </TableCell>
                   </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filtered.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={7} className="p-0">
-                        <ListEmptyState screen="devices" filtered={deviceRows.length > 0} onClearFilters={resetFilters} />
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    pagination.paginatedItems.map((device) => (
+                ) : (
+                  pagination.paginatedItems.map((device) => {
+                    const status = deviceStatusView(device.status, language);
+                    const access = accessView(device.accessRelation, language);
+                    return (
                       <TableRow
                         key={device.id}
                         className="cursor-pointer"
                         onClick={() => router.push(buildDeviceDetailHref({ deviceRecordId: device.id, ...currentOverviewState }))}
                       >
                         <TableCell>
-                          <div className="flex min-w-0 items-center gap-3">
-                            <DeviceAvatar device={device} className="size-10" />
-                            <div className="min-w-0">
-                              <p className="truncate font-medium text-foreground">{device.name}</p>
-                              <p className="truncate text-xs text-muted-foreground">{device.assignmentScope === "home" ? t.table.home : device.educationalCenterName || t.table.institution}</p>
-                            </div>
-                          </div>
+                          <NameCell
+                            leading={<DeviceAvatar device={device} className="size-9" />}
+                            title={device.name}
+                            subtitle={<span className="font-mono text-[11px]">{device.deviceId}</span>}
+                          />
                         </TableCell>
-                        <TableCell className="font-mono text-xs">{device.deviceId}</TableCell>
-                        <TableCell>{scopeBadge(device)}</TableCell>
-                        <TableCell>{locationLabel(device)}</TableCell>
-                        <TableCell>{device.ownerUserName || device.ownerUserEmail || t.table.noOwner}</TableCell>
-                        <TableCell>
-                          <div className="flex flex-col gap-1">
-                            <Badge variant={device.hasUnresolvedAssociation ? "warning" : "outline"}>{device.accessRelation}</Badge>
-                            <span className="text-xs text-muted-foreground">
-                              {t.table.syncsGames(device.relatedSyncCount, device.relatedGameCount)}
-                            </span>
-                          </div>
+                        <TableCell className="max-w-[240px]">
+                          {device.assignmentScope === "home" ? (
+                            <NameCell title={DL.typeHome} subtitle={DL.homeHint} />
+                          ) : (
+                            <NameCell title={device.educationalCenterName || <Muted>{DL.noInstitution}</Muted>} subtitle={DL.typeInstitution} />
+                          )}
+                        </TableCell>
+                        <TableCell className="max-w-[200px]">
+                          {device.ownerUserName || device.ownerUserEmail ? (
+                            <span className="block truncate">{device.ownerUserName || device.ownerUserEmail}</span>
+                          ) : (
+                            <Muted>{t.table.noOwner}</Muted>
+                          )}
                         </TableCell>
                         <TableCell>
-                          <div className="flex flex-col gap-1">
-                            <Badge variant={device.status ? "secondary" : "outline"}>{statusLabel(device.status)}</Badge>
-                            <span className="text-xs text-muted-foreground">{formatDateTime(device.updatedAt)}</span>
-                          </div>
+                          <p className="whitespace-nowrap font-medium tabular-nums">{DL.games(device.relatedGameCount)}</p>
+                          <p className="whitespace-nowrap text-xs text-muted-foreground">{DL.syncs(device.relatedSyncCount)}</p>
+                        </TableCell>
+                        <TableCell>
+                          <StatusPill tone={status.tone}>{status.label}</StatusPill>
+                          {device.updatedAt ? <p className="mt-1 whitespace-nowrap text-xs text-muted-foreground">{formatListDate(device.updatedAt, language)}</p> : null}
+                        </TableCell>
+                        <TableCell>
+                          <StatusPill tone={access.tone}>{access.label}</StatusPill>
                         </TableCell>
                       </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)] 2xl:sticky 2xl:top-6 2xl:self-start">
-          <CardHeader>
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <CardTitle>{language === "en" ? "Filters" : language === "pt" ? "Filtros" : "Filtros"}</CardTitle>
-                <CardDescription>{language === "en" ? "Search, access, and review focus." : language === "pt" ? "Busca, acesso e foco de revisão." : "Búsqueda, acceso y foco de revisión."}</CardDescription>
-              </div>
-              <Badge variant="outline">{t.accessPanel.results(filtered.length)}</Badge>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="space-y-3">
-              <div className="relative">
-                <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder={t.filters.searchPlaceholder}
-                  className="pl-9"
-                />
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-1">
-                <select
-                  value={scopeFilter}
-                  onChange={(event) => setScopeFilter(event.target.value as "all" | "home" | "institution")}
-                  className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-                >
-                  <option value="all">{t.filters.scopeAll}</option>
-                  <option value="home">{t.filters.scopeHome}</option>
-                  <option value="institution">{t.filters.scopeInstitution}</option>
-                </select>
-                <select
-                  value={institutionFilter}
-                  onChange={(event) => setInstitutionFilter(event.target.value)}
-                  className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-                  disabled={institutionFilterDisabled}
-                >
-                  <option value="all">{t.filters.allInstitutions}</option>
-                  {institutions.map((institution) => (
-                    <option key={institution.id} value={institution.id}>
-                      {institution.name}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  value={accessFilter}
-                  onChange={(event) => setAccessFilter(event.target.value as "all" | "owned" | "institution" | "shared" | "unresolved")}
-                  className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm sm:col-span-2 2xl:col-span-1"
-                >
-                  <option value="all">{t.filters.accessAll}</option>
-                  <option value="owned">{t.filters.accessOwned}</option>
-                  <option value="institution">{t.filters.accessInstitution}</option>
-                  <option value="shared">{t.filters.accessShared}</option>
-                  <option value="unresolved">{t.filters.accessUnresolved}</option>
-                </select>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Button type="button" variant="outline" size="sm" onClick={resetFilters}>
-                  {t.filters.clearFilters}
-                </Button>
-                {linkedOwnerUserId ? (
-                  <Button type="button" variant="outline" size="sm" onClick={() => router.push(pathname)}>
-                    {t.filters.clearUserFilter}
-                  </Button>
-                ) : null}
-              </div>
-            </div>
-
-            <div className="space-y-3 border-t border-border/70 pt-5">
-              <div>
-                <p className="text-sm font-semibold text-foreground">{t.accessPanel.title}</p>
-                <p className="text-sm text-muted-foreground">{t.accessPanel.hint}</p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {accessSegments.map((segment) => (
-                  <button
-                    key={segment.key}
-                    type="button"
-                    onClick={() => setAccessFilter(segment.key)}
-                    className={cn(
-                      "inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition",
-                      accessFilter === segment.key
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border bg-background text-foreground hover:bg-accent",
-                    )}
-                  >
-                    <span>{segment.label}</span>
-                    <Badge variant={accessFilter === segment.key ? "secondary" : "outline"} className={accessFilter === segment.key ? "bg-white/90 text-foreground" : ""}>
-                      {segment.count}
-                    </Badge>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="space-y-3 border-t border-border/70 pt-5">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-sm font-semibold text-foreground">{t.focus.title}</p>
-                  <p className="text-sm text-muted-foreground">{t.focus.hint}</p>
-                </div>
-                <Button type="button" size="sm" variant="ghost" onClick={() => setFocusFilter("all")}>
-                  {t.focus.clear}
-                </Button>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {focusSegments.map((segment) => (
-                  <button
-                    key={segment.key}
-                    type="button"
-                    onClick={() => setFocusFilter(segment.key)}
-                    className={cn(
-                      "inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition",
-                      focusFilter === segment.key
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border bg-background text-foreground hover:bg-accent",
-                    )}
-                  >
-                    <span>{segment.label}</span>
-                    <Badge variant={focusFilter === segment.key ? "secondary" : "outline"} className={focusFilter === segment.key ? "bg-white/90 text-foreground" : ""}>
-                      {segment.count}
-                    </Badge>
-                  </button>
-                ))}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+                    );
+                  })
+                )}
+              </TableBody>
+            </Table>
+          )}
+        </ListCard>
       </div>
     </div>
   );
