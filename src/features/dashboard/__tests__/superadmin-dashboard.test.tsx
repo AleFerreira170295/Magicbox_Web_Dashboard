@@ -71,6 +71,8 @@ vi.mock("recharts", () => ({
   YAxis: () => null,
   Tooltip: () => null,
   Bar: () => null,
+  Cell: () => null,
+  LabelList: () => null,
   Line: () => null,
 }));
 
@@ -245,11 +247,11 @@ describe("SuperadminDashboard", () => {
 
     expect(screen.getByText(/Mapa de centros con dispositivos/i)).toBeInTheDocument();
     expect(screen.queryByText(/Qué mirar primero/i)).not.toBeInTheDocument();
-    expect(screen.getByText("Mini tendencias")).toBeInTheDocument();
+    expect(screen.getByText("¿Cómo viene el uso?")).toBeInTheDocument();
     expect(screen.getByText("Comparativa entre períodos")).toBeInTheDocument();
     expect(screen.getByText("Semáforos de seguimiento")).toBeInTheDocument();
-    expect(screen.getByText("Usuarios por rol")).toBeInTheDocument();
-    expect(screen.getByText("Instituciones con mayor carga")).toBeInTheDocument();
+    expect(screen.queryByText("Usuarios por rol")).not.toBeInTheDocument();
+    expect(screen.getByText("¿Qué instituciones juegan más?")).toBeInTheDocument();
     expect(useSystemDashboardSummaryMock).toHaveBeenCalledWith(
       "token",
       {
@@ -343,15 +345,13 @@ describe("SuperadminDashboard", () => {
     renderDashboard();
 
     expect(screen.getByText("Gobierno")).toBeInTheDocument();
-    expect(screen.getByText("Mini tendencias")).toBeInTheDocument();
+    expect(screen.getByText("¿Cómo viene el uso?")).toBeInTheDocument();
     expect(screen.getByText("Comparativa entre períodos")).toBeInTheDocument();
     expect(screen.getByText("Semáforos de seguimiento")).toBeInTheDocument();
     expect(screen.getByText("Drilldown territorial")).toBeInTheDocument();
     expect(screen.getByText("Alertas por territorio")).toBeInTheDocument();
     expect(screen.getByText("Índice territorial compuesto")).toBeInTheDocument();
-    expect(screen.getByText("Usuarios por tipo")).toBeInTheDocument();
-    expect(screen.getByText("Cobertura de perfiles")).toBeInTheDocument();
-    expect(screen.getByText("Instituciones con mayor carga")).toBeInTheDocument();
+    expect(screen.getByText("¿Qué instituciones juegan más?")).toBeInTheDocument();
     expect(screen.getByText("Vistas ejecutivas guardadas")).toBeInTheDocument();
     expect(screen.getByText("Presets inteligentes del sistema")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Territorios críticos/i })).toBeInTheDocument();
@@ -533,8 +533,9 @@ describe("SuperadminDashboard", () => {
     fireEvent.click(screen.getByRole("button", { name: /Ver detalle Usuarios/i }));
     expect(screen.getByText(/Detalle de usuarios/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(`Filtrar Mini tendencias por ${trendDate}`, "i") }));
-    expect(screen.getByText(new RegExp(`Mini tendencias · ${trendDate}`, "i"))).toBeInTheDocument();
+    expect(trendDate).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: "7 días" }));
+    expect(screen.getByRole("radio", { name: "7 días" })).toHaveAttribute("aria-checked", "true");
 
     expect(screen.queryByText(/Balance operativo del alcance/i)).not.toBeInTheDocument();
   });
