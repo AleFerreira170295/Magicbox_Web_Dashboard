@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { KeyRound, Phone, Search, ShieldCheck, Trash2, UserPlus, Users } from "lucide-react";
+import { Phone, ShieldCheck, Trash2, UserPlus, Users } from "lucide-react";
 import { SectionHeader } from "@/components/section-header";
 import { DeleteRecordDialog } from "@/components/delete-record-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +15,7 @@ import { ImageUploadField } from "@/components/ui/image-upload-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ListPaginationControls, useListPagination } from "@/components/ui/list-pagination-controls";
+import { DateCell, ListCard, ListToolbar, Muted, NameCell, StatGrid, StatTile, StatusPill, ToolbarSelect, resultsText, roleLabel } from "@/components/list-kit";
 import { Modal } from "@/components/ui/modal";
 import { useNotifications } from "@/components/ui/notifications";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -34,7 +35,6 @@ import { useInstitutions } from "@/features/institutions/api";
 import { createUser, deleteUser, updateUser, uploadUserImage, useUsers } from "@/features/users/api";
 import type { CreateUserPayload, UpdateUserPayload, UserMutationPayload, UserRecord } from "@/features/users/types";
 import { cn, formatDateTime, getErrorMessage } from "@/lib/utils";
-import { statTone } from "@/lib/stat-tone";
 import { useRevealOnChange } from "@/lib/use-reveal-on-change";
 
 const userTypeOptions = [
@@ -182,7 +182,7 @@ const usersMessages: Record<AppLanguage, {
 }> = {
   es: {
     header: {
-      eyebrow: { default: "Superadmin", scoped: "Admin. institucional" },
+      eyebrow: { default: "Gobernanza", scoped: "Admin. institucional" },
       title: "Usuarios",
       descriptionDefault: "Gestioná usuarios, roles y permisos explícitos desde un solo lugar.",
       descriptionScoped: (name) => `Vista ajustada a ${name}. Los listados y acciones respetan el acceso disponible.`,
@@ -270,7 +270,7 @@ const usersMessages: Record<AppLanguage, {
   },
   en: {
     header: {
-      eyebrow: { default: "Superadmin", scoped: "Institution admin" },
+      eyebrow: { default: "Governance", scoped: "Institution admin" },
       title: "Users",
       descriptionDefault: "Manage users, roles, and explicit permissions from one place.",
       descriptionScoped: (name) => `View scoped to ${name}. Lists and actions respect the available access.`,
@@ -358,7 +358,7 @@ const usersMessages: Record<AppLanguage, {
   },
   pt: {
     header: {
-      eyebrow: { default: "Superadmin", scoped: "Admin. institucional" },
+      eyebrow: { default: "Governança", scoped: "Admin. institucional" },
       title: "Usuários",
       descriptionDefault: "Gerencie usuários, papéis e permissões explícitas em um só lugar.",
       descriptionScoped: (name) => `Visão ajustada a ${name}. As listas e ações respeitam o acesso disponível.`,
@@ -661,57 +661,27 @@ function inferRoles(user: UserRecord, permissionKeys: string[]) {
   return Array.from(roles);
 }
 
-function SummaryCard({
-  label,
-  value,
-  hint,
-  icon: Icon,
-  onSelect,
-  isActive = false,
-  actionLabel,
-  activeLabel,
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-  icon: React.ComponentType<{ className?: string }>;
-  onSelect?: () => void;
-  isActive?: boolean;
-  actionLabel: string;
-  activeLabel: string;
-}) {
-  return (
-    <Card data-mb-stat={statTone(Icon)} className={cn("border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]", isActive && "ring-2 ring-primary/20")}>
-      <CardContent className="p-5">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-sm text-muted-foreground">{label}</p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight text-foreground">{value}</p>
-            {hint ? <p className="mt-2 text-sm leading-6 text-muted-foreground">{hint}</p> : null}
-          </div>
-          <div data-mb-stat-icon className="rounded-2xl bg-primary/12 p-3 text-primary">
-            <Icon className="size-5" />
-          </div>
-        </div>
-        {onSelect ? (
-          <button
-            type="button"
-            onClick={onSelect}
-            aria-label={`${isActive ? activeLabel : actionLabel} ${label}`}
-            className={cn(
-              "mt-4 inline-flex rounded-full border px-3 py-1.5 text-xs font-medium transition",
-              isActive
-                ? "border-primary/30 bg-primary/10 text-primary"
-                : "border-border/70 bg-white/80 text-foreground hover:border-primary/30 hover:bg-primary/5",
-            )}
-          >
-            {isActive ? activeLabel : actionLabel}
-          </button>
-        ) : null}
-      </CardContent>
-    </Card>
-  );
-}
+const usersListText: Record<AppLanguage, {
+  users: string; teachers: string; admins: string; incomplete: string; incompleteShort: string; incompleteHint: string; complete: string;
+  show: string; withSpecial: string; noun: string; role: string; data: string; active: string; deleted: string;
+  special: (n: number) => string; missingPrefix: string; missing: { institution: string; phone: string; address: string };
+}> = {
+  es: {
+    users: "Usuarios", teachers: "Docentes", admins: "Administradores", incomplete: "Datos incompletos", incompleteShort: "Incompletos", incompleteHint: "Falta institución, teléfono o dirección", complete: "Completos",
+    show: "Ver", withSpecial: "Con permisos especiales", noun: "usuarios", role: "Rol", data: "Datos", active: "Activo", deleted: "Eliminado",
+    special: (n) => (n === 1 ? "1 permiso especial" : `${n} permisos especiales`), missingPrefix: "Falta:", missing: { institution: "institución", phone: "teléfono", address: "dirección" },
+  },
+  en: {
+    users: "Users", teachers: "Teachers", admins: "Administrators", incomplete: "Incomplete details", incompleteShort: "Incomplete", incompleteHint: "Missing institution, phone, or address", complete: "Complete",
+    show: "Show", withSpecial: "With special permissions", noun: "users", role: "Role", data: "Details", active: "Active", deleted: "Deleted",
+    special: (n) => (n === 1 ? "1 special permission" : `${n} special permissions`), missingPrefix: "Missing:", missing: { institution: "institution", phone: "phone", address: "address" },
+  },
+  pt: {
+    users: "Usuários", teachers: "Professores", admins: "Administradores", incomplete: "Dados incompletos", incompleteShort: "Incompletos", incompleteHint: "Falta instituição, telefone ou endereço", complete: "Completos",
+    show: "Ver", withSpecial: "Com permissões especiais", noun: "usuários", role: "Papel", data: "Dados", active: "Ativo", deleted: "Excluído",
+    special: (n) => (n === 1 ? "1 permissão especial" : `${n} permissões especiais`), missingPrefix: "Falta:", missing: { institution: "instituição", phone: "telefone", address: "endereço" },
+  },
+};
 
 function SelectField({
   value,
@@ -739,6 +709,7 @@ function SelectField({
 export function UsersTable() {
   const { language } = useLanguage();
   const t = usersMessages[language];
+  const UL = usersListText[language];
   const { notify } = useNotifications();
   const { tokens, user: currentUser } = useAuth();
   const queryClient = useQueryClient();
@@ -949,10 +920,6 @@ export function UsersTable() {
   }, [focusFilter, institutionFilter, institutionsById, query, roleFilter, users]);
 
   const pagination = useListPagination(filtered);
-
-  const reviewCandidates = useMemo(() => filtered.filter((item) => item.needsReview), [filtered]);
-
-  const reviewPagination = useListPagination(reviewCandidates);
 
   const auditEventsPagination = useListPagination(auditEventsQuery.data || []);
 
@@ -1626,16 +1593,7 @@ export function UsersTable() {
             : t.header.descriptionDefault
         }
         actions={
-          <div className="flex flex-col items-stretch gap-3 md:flex-row md:items-center">
-            <div className="relative min-w-64">
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder={t.header.searchPlaceholder}
-                className="pl-9"
-              />
-            </div>
+          <div className="flex items-center gap-3">
             <Button
               type="button"
               disabled={!canCreateUsers}
@@ -1648,166 +1606,59 @@ export function UsersTable() {
         }
       />
 
-      {scopedInstitutionName ? (
-        <div className="flex flex-wrap gap-2">
-          <Badge variant="outline">{t.header.activeInstitution(scopedInstitutionName)}</Badge>
-        </div>
-      ) : null}
+      {usersQuery.isLoading ? (
+        <StatGrid>{Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-[74px] rounded-2xl" />)}</StatGrid>
+      ) : (
+        <StatGrid>
+          <StatTile label={UL.users} value={metrics.totalUsers} icon={Users} onSelect={resetFilters} isActive={activeFilterChips.length === 0} />
+          <StatTile label={UL.teachers} value={metrics.teacherUsers} icon={Users} onSelect={() => setFocusFilter(focusFilter === "teachers" ? "all" : "teachers")} isActive={focusFilter === "teachers"} />
+          <StatTile label={UL.admins} value={metrics.adminLikeUsers} icon={ShieldCheck} onSelect={() => setFocusFilter(focusFilter === "admins" ? "all" : "admins")} isActive={focusFilter === "admins"} />
+          <StatTile label={UL.incomplete} value={metrics.reviewUsers} icon={Phone} hint={UL.incompleteHint} onSelect={() => setFocusFilter(focusFilter === "review" ? "all" : "review")} isActive={focusFilter === "review"} />
+        </StatGrid>
+      )}
 
-      <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(220px,1fr))]">
-        {usersQuery.isLoading ? (
-          Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-32 rounded-2xl" />)
-        ) : (
-          <>
-            <SummaryCard
-              label={t.summary.loadedUsers}
-              value={String(metrics.totalUsers)}
-              icon={Users}
-              onSelect={() => setFocusFilter("all")}
-              isActive={focusFilter === "all"}
-              actionLabel={t.summary.viewAll}
-              activeLabel={t.summary.activeFocus}
-            />
-            <SummaryCard
-              label={t.summary.withExplicitPermissions}
-              value={String(metrics.permissionedUsers)}
-              icon={KeyRound}
-              onSelect={() => setFocusFilter("with_acl")}
-              isActive={focusFilter === "with_acl"}
-              actionLabel={t.summary.viewFocus}
-              activeLabel={t.summary.activeFocus}
-            />
-            <SummaryCard
-              label={t.summary.adminProfiles}
-              value={String(metrics.adminLikeUsers)}
-              icon={ShieldCheck}
-              onSelect={() => setFocusFilter("admins")}
-              isActive={focusFilter === "admins"}
-              actionLabel={t.summary.viewFocus}
-              activeLabel={t.summary.activeFocus}
-            />
-            <SummaryCard
-              label={t.summary.needsReview}
-              value={String(metrics.reviewUsers)}
-              icon={Phone}
-              onSelect={() => setFocusFilter("review")}
-              isActive={focusFilter === "review"}
-              actionLabel={t.summary.viewFocus}
-              activeLabel={t.summary.activeFocus}
-            />
-            <SummaryCard
-              label={t.summary.withImage}
-              value={String(metrics.usersWithImage)}
-              icon={Users}
-              onSelect={() => setFocusFilter("with_image")}
-              isActive={focusFilter === "with_image"}
-              actionLabel={t.summary.viewFocus}
-              activeLabel={t.summary.activeFocus}
-            />
-          </>
-        )}
-      </div>
-
-      <Card className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
-        <CardContent className="grid gap-4 p-5 md:grid-cols-2 2xl:grid-cols-4">
-          <div className="space-y-2">
-            <Label>{t.filters.institution}</Label>
-            <SelectField value={institutionFilter} onChange={setInstitutionFilter}>
-              {!scopedInstitutionId ? <option value="">{t.filters.all}</option> : null}
-              {institutions.map((institution) => (
-                <option key={institution.id} value={institution.id}>
-                  {institution.name}
-                </option>
-              ))}
-            </SelectField>
-          </div>
-          <div className="space-y-2">
-            <Label>{t.filters.role}</Label>
-            <SelectField value={roleFilter} onChange={setRoleFilter}>
-              <option value="">{t.filters.all}</option>
-              {availableRoles.map((role) => (
-                <option key={role} value={role}>
-                  {role}
-                </option>
-              ))}
-            </SelectField>
-          </div>
-          <div className="space-y-2">
-            <Label>{t.filters.focus}</Label>
-            <SelectField value={focusFilter} onChange={(value) => setFocusFilter(value as UsersFocusFilter)}>
-              <option value="all">{t.filters.all}</option>
-              <option value="review">{t.filters.withNotes}</option>
-              <option value="with_acl">{t.filters.withAcl}</option>
-              <option value="no_image">{t.filters.withoutImage}</option>
-              <option value="with_image">{t.filters.withImage}</option>
-              <option value="no_acl">{t.filters.withoutAcl}</option>
-              <option value="teachers">{t.filters.teachers}</option>
-              <option value="admins">{t.filters.admins}</option>
-            </SelectField>
-          </div>
-          <div className="flex items-end">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={resetFilters}
-            >
-              {t.filters.clearFilters}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
-        <CardContent className="flex flex-wrap gap-2 p-5">
-          {focusSegments.map((segment) => (
-            <Button
-              key={segment.key}
-              type="button"
-              size="sm"
-              variant={focusFilter === segment.key ? "default" : "outline"}
-              onClick={() => setFocusFilter(segment.key)}
-            >
-              {segment.label}
-              <Badge variant={focusFilter === segment.key ? "secondary" : "outline"} className={focusFilter === segment.key ? "bg-white/90 text-foreground" : ""}>
-                {segment.count}
-              </Badge>
-            </Button>
-          ))}
-        </CardContent>
-      </Card>
-
-      <Card ref={resultsRef} className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
-        <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
-          <div>
-            <p className="text-sm font-medium text-foreground">{t.results.title}</p>
-            <p className="mt-1 text-sm text-muted-foreground" aria-live="polite">{t.results.summary(filtered.length, metrics.totalUsers)}</p>
-          </div>
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            {activeFilterChips.length > 0 ? activeFilterChips.map((chip) => <Badge key={chip} variant="outline">{chip}</Badge>) : <Badge variant="outline">{t.results.overview}</Badge>}
-            {activeFilterChips.length > 0 ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={resetFilters}
-              >
-                {t.results.clear}
-              </Button>
-            ) : null}
-          </div>
-        </CardContent>
-      </Card>
+      <ListToolbar
+        query={query}
+        onQuery={setQuery}
+        placeholder={t.header.searchPlaceholder}
+        activeCount={activeFilterChips.length}
+        onClear={resetFilters}
+        extra={scopedInstitutionName ? <div className="flex flex-wrap gap-2"><Badge variant="outline">{t.header.activeInstitution(scopedInstitutionName)}</Badge></div> : undefined}
+      >
+        <ToolbarSelect
+          label={t.filters.institution}
+          value={institutionFilter}
+          onChange={setInstitutionFilter}
+          options={[...(!scopedInstitutionId ? [{ value: "", label: t.filters.all }] : []), ...institutions.map((institution) => ({ value: institution.id, label: institution.name }))]}
+        />
+        <ToolbarSelect
+          label={t.filters.role}
+          value={roleFilter}
+          onChange={setRoleFilter}
+          options={[{ value: "", label: t.filters.all }, ...availableRoles.map((role) => ({ value: role, label: roleLabel(role, language) }))]}
+        />
+        <ToolbarSelect<UsersFocusFilter>
+          label={UL.show}
+          value={focusFilter}
+          onChange={setFocusFilter}
+          options={[
+            { value: "all", label: t.filters.all },
+            { value: "review", label: UL.incomplete },
+            { value: "teachers", label: UL.teachers },
+            { value: "admins", label: UL.admins },
+            { value: "with_acl", label: UL.withSpecial },
+            { value: "no_acl", label: t.filters.withoutAcl },
+            { value: "no_image", label: t.filters.withoutImage },
+          ]}
+        />
+      </ListToolbar>
 
       <div className="grid items-start gap-6 2xl:grid-cols-[1.25fr_0.95fr]">
-        <Card className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
-          <CardHeader>
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-              <div>
-                <CardTitle>{t.list.title}</CardTitle>
-                <CardDescription>
-                  {t.list.description}
-                </CardDescription>
-              </div>
+        <div ref={resultsRef} className="min-w-0">
+          <ListCard
+            title={t.list.title}
+            count={resultsText(language, filtered.length, metrics.totalUsers, UL.noun)}
+            footer={filtered.length > 0 ? (
               <ListPaginationControls
                 pageSize={pagination.pageSize}
                 setPageSize={pagination.setPageSize}
@@ -1819,24 +1670,23 @@ export function UsersTable() {
                 goToPreviousPage={pagination.goToPreviousPage}
                 goToNextPage={pagination.goToNextPage}
               />
-            </div>
-          </CardHeader>
-          <CardContent className="max-h-[720px] overflow-auto p-0">
+            ) : undefined}
+          >
             {usersQuery.isLoading ? (
               <div className="p-6">
-                <Skeleton className="h-72 w-full rounded-none" />
+                <Skeleton className="h-72 w-full rounded-xl" />
               </div>
             ) : usersQuery.error ? (
               <div className="p-6 text-sm text-destructive">{getErrorMessage(usersQuery.error)}</div>
             ) : (
               <Table>
-                <TableHeader className="sticky top-0 z-10 bg-white/95 backdrop-blur-sm">
-                  <TableRow>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
                     <TableHead>{t.list.user}</TableHead>
-                    <TableHead>{t.list.roles}</TableHead>
-                    <TableHead>{t.list.permissions}</TableHead>
+                    <TableHead>{UL.role}</TableHead>
                     <TableHead>{t.list.institution}</TableHead>
                     <TableHead>{t.list.state}</TableHead>
+                    <TableHead>{UL.data}</TableHead>
                     <TableHead>{t.list.updated}</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -1850,48 +1700,33 @@ export function UsersTable() {
                   ) : (
                     pagination.paginatedItems.map((item) => {
                       const active = mode === "edit" && selectedUserId === item.id;
+                      const missing = [
+                        !item.educationalCenterId ? UL.missing.institution : null,
+                        !item.phoneNumber ? UL.missing.phone : null,
+                        !item.address ? UL.missing.address : null,
+                      ].filter(Boolean).join(", ");
                       return (
-                        <TableRow key={item.id} className={cn("cursor-pointer", active && "bg-primary/5")} onClick={() => selectUser(item)}>
-                          <TableCell>
-                            <div className="flex min-w-0 items-center gap-3">
-                              <UserAvatar user={item} className="size-10 text-[11px]" />
-                              <div className="min-w-0">
-                                <p className="truncate font-medium text-foreground">{item.fullName}</p>
-                                <p className="truncate text-xs text-muted-foreground">{item.email}</p>
-                              </div>
-                            </div>
+                        <TableRow key={item.id} className={cn("cursor-pointer", active && "bg-primary/8 hover:bg-primary/10")} onClick={() => selectUser(item)}>
+                          <TableCell className="max-w-[280px]">
+                            <NameCell leading={<UserAvatar user={item} className="size-9 text-[11px]" />} title={item.fullName} subtitle={item.email} />
                           </TableCell>
                           <TableCell>
-                            <div className="flex flex-wrap gap-2">
-                              {item.inferredRoles.length > 0 ? (
-                                item.inferredRoles.map((role) => (
-                                  <Badge key={role} variant={role === "admin" ? "warning" : "secondary"}>
-                                    {role}
-                                  </Badge>
-                                ))
-                              ) : (
-                                <Badge variant="outline">{t.list.noRole}</Badge>
-                              )}
-                            </div>
+                            <p className="whitespace-nowrap">{item.inferredRoles.length > 0 ? item.inferredRoles.map((role) => roleLabel(role, language)).join(" · ") : <Muted>{t.list.noRole}</Muted>}</p>
+                            {item.explicitPermissionKeys.length > 0 ? <p className="whitespace-nowrap text-xs text-muted-foreground">{UL.special(item.explicitPermissionKeys.length)}</p> : null}
+                          </TableCell>
+                          <TableCell className="max-w-[220px]"><span className="block truncate">{resolveInstitutionLabel(item)}</span></TableCell>
+                          <TableCell>
+                            <StatusPill tone={item.status === "active" ? "success" : "neutral"}>{item.status === "active" ? UL.active : UL.deleted}</StatusPill>
                           </TableCell>
                           <TableCell>
-                            {item.explicitPermissionKeys.length > 0 ? (
-                              <span className="text-sm text-muted-foreground">{t.list.explicitCount(item.explicitPermissionKeys.length)}</span>
+                            {item.needsReview ? (
+                              <StatusPill tone="warning" title={missing}>{UL.incompleteShort}</StatusPill>
                             ) : (
-                              <Badge variant="outline">{t.list.noExplicitAcl}</Badge>
+                              <StatusPill tone="success">{UL.complete}</StatusPill>
                             )}
+                            {item.needsReview && missing ? <p className="mt-1 max-w-[180px] truncate text-xs text-muted-foreground">{UL.missingPrefix} {missing}</p> : null}
                           </TableCell>
-                          <TableCell>{resolveInstitutionLabel(item)}</TableCell>
-                          <TableCell>
-                            <div className="flex flex-wrap gap-2">
-                              <Badge variant={item.status === "active" ? "success" : "outline"}>
-                                {item.status === "active" ? t.list.active : t.list.deleted}
-                              </Badge>
-                              <Badge variant={item.imageUrl ? "secondary" : "outline"}>{item.imageUrl ? t.list.image : t.list.noImage}</Badge>
-                              {item.needsReview ? <Badge variant="outline">{t.list.review}</Badge> : null}
-                            </div>
-                          </TableCell>
-                          <TableCell>{formatDateTime(item.updatedAt || item.createdAt)}</TableCell>
+                          <TableCell><DateCell value={item.updatedAt || item.createdAt} withTime={false} /></TableCell>
                         </TableRow>
                       );
                     })
@@ -1899,12 +1734,13 @@ export function UsersTable() {
                 </TableBody>
               </Table>
             )}
-          </CardContent>
-        </Card>
+          </ListCard>
+        </div>
 
         <div className="contents">
           <div className={cn("hidden 2xl:block", isFormModalOpen && "2xl:hidden")}>{renderUserEditorPanel()}</div>
 
+          {selectedUser ? (<>
           <Card ref={detailRef} className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)] 2xl:col-span-2">
             <CardHeader>
               <CardTitle>{t.side.quickLinks}</CardTitle>
@@ -2163,68 +1999,10 @@ export function UsersTable() {
               )}
             </CardContent>
           </Card>
+          </>) : null}
         </div>
       </div>
 
-      <Card className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
-        <CardHeader>
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-            <div>
-              <CardTitle>Usuarios que conviene revisar</CardTitle>
-              <CardDescription>
-                Cruce rápido entre datos incompletos y el recorte que tenés activo en pantalla.
-              </CardDescription>
-            </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <Badge variant="outline">{reviewCandidates.length} con observaciones</Badge>
-              {focusFilter !== "review" ? (
-                <Button type="button" size="sm" variant="outline" onClick={() => setFocusFilter("review")}>
-                  Ver solo observaciones
-                </Button>
-              ) : null}
-              <ListPaginationControls
-                pageSize={reviewPagination.pageSize}
-                setPageSize={reviewPagination.setPageSize}
-                currentPage={reviewPagination.currentPage}
-                totalPages={reviewPagination.totalPages}
-                totalItems={reviewPagination.totalItems}
-                paginationStart={reviewPagination.paginationStart}
-                paginationEnd={reviewPagination.paginationEnd}
-                goToPreviousPage={reviewPagination.goToPreviousPage}
-                goToNextPage={reviewPagination.goToNextPage}
-              />
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
-          {usersQuery.isLoading ? (
-            Array.from({ length: 6 }).map((_, index) => <Skeleton key={index} className="h-24 rounded-2xl" />)
-          ) : reviewCandidates.length === 0 ? (
-            <div className="rounded-2xl bg-background/70 p-4 text-sm text-muted-foreground">
-              No aparecen usuarios con observaciones en el recorte actual. Buen momento para seguir afinando roles, bundles o reglas.
-            </div>
-          ) : (
-            reviewPagination.paginatedItems.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => selectUser(item)}
-                  className="rounded-2xl border border-border bg-white/80 p-4 text-left transition hover:border-primary/40 hover:bg-primary/5"
-                >
-                  <p className="text-sm font-semibold text-foreground">{item.fullName}</p>
-                  <p className="mt-1 text-sm text-muted-foreground">{item.email}</p>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {!item.educationalCenterId ? <Badge variant="outline">sin institución</Badge> : null}
-                    {!item.phoneNumber ? <Badge variant="outline">sin teléfono</Badge> : null}
-                    {!item.address ? <Badge variant="outline">sin dirección</Badge> : null}
-                    {!item.imageUrl ? <Badge variant="outline">sin imagen</Badge> : null}
-                    {item.explicitPermissionKeys.length > 0 ? <Badge variant="secondary">ACL explícita</Badge> : null}
-                  </div>
-                </button>
-              ))
-          )}
-        </CardContent>
-      </Card>
     </div>
   );
 }

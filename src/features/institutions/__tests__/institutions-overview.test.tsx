@@ -287,7 +287,7 @@ describe("InstitutionsOverview", () => {
 
     expect(screen.getAllByText("Instituciones").length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Colegio Norte/).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("button", { name: "Alta no disponible" })[0]).toBeDisabled();
+    expect(screen.queryByRole("button", { name: /Nueva institución/i })).not.toBeInTheDocument();
     expect(screen.getByTestId("student-import-panel")).toBeInTheDocument();
     expect(screen.getByText("Grupos y perfiles de jugadores")).toBeInTheDocument();
     expect(screen.getByText(/Seleccioná una institución para ver sus grupos/i)).toBeInTheDocument();
@@ -416,7 +416,7 @@ describe("InstitutionsOverview", () => {
 
     renderInstitutionsOverview();
 
-    fireEvent.click(screen.getByRole("button", { name: /Sin dispositivos/i }));
+    fireEvent.change(screen.getByLabelText("Ver"), { target: { value: "no_devices" } });
 
     expect(screen.queryAllByText("Colegio Sur").length).toBeGreaterThan(0);
     expect(screen.queryAllByText("Colegio Norte")).toHaveLength(0);

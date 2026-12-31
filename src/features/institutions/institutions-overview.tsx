@@ -16,6 +16,7 @@ import { ImageUploadField } from "@/components/ui/image-upload-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ListPaginationControls, useListPagination } from "@/components/ui/list-pagination-controls";
+import { ListCard, ListToolbar, Muted, NameCell, StatGrid, StatTile, StatusPill, ToolbarSelect, resultsText } from "@/components/list-kit";
 import { useNotifications } from "@/components/ui/notifications";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -43,7 +44,6 @@ import { buildInstitutionStudentDetailHref } from "@/features/institutions/stude
 import { useAllStudents } from "@/features/students/api";
 import { useUsers } from "@/features/users/api";
 import { cn, formatDateTime, getErrorMessage } from "@/lib/utils";
-import { statTone } from "@/lib/stat-tone";
 import { useRevealOnChange } from "@/lib/use-reveal-on-change";
 
 const institutionsOverviewMessages: Record<AppLanguage, {
@@ -137,7 +137,7 @@ const institutionsOverviewMessages: Record<AppLanguage, {
 }> = {
   es: {
     header: {
-      eyebrow: { superadmin: "Superadmin", institutionAdmin: "Admin. institucional", director: "Dirección" },
+      eyebrow: { superadmin: "Gobernanza", institutionAdmin: "Admin. institucional", director: "Dirección" },
       title: "Instituciones",
       descriptionDefault: "Las instituciones que usan MagicBox, con sus usuarios y sus cajas.",
       descriptionScoped: (name) => `${name}: sus datos de contacto, usuarios y cajas.`,
@@ -154,7 +154,7 @@ const institutionsOverviewMessages: Record<AppLanguage, {
     groups: { title: "Grupos y perfiles de jugadores", description: "Los grupos de la institución, con los estudiantes y perfiles de cada uno.", empty: "Seleccioná una institución para ver sus grupos y los perfiles/jugadores asociados.", loadedGroups: "Grupos cargados", loadedGroupsHint: "Podés seleccionar un grupo o dejar todo sin selección hasta decidir a qué detalle querés entrar.", deleteGroup: "Eliminar grupo", clearGroup: "Deseleccionar grupo" },
   },
   en: {
-    header: { eyebrow: { superadmin: "Superadmin", institutionAdmin: "Institution admin", director: "Director" }, title: "Institutions", descriptionDefault: "The institutions that use MagicBox, with their users and their boxes.", descriptionScoped: (name) => `${name}: contact details, users, and boxes.`, descriptionDirector: (name) => `Institution view for ${name}, designed for general follow-up, contact, and current coverage.`, newInstitution: "New institution", creationUnavailable: "Creation unavailable", activeInstitution: (name) => `Active institution: ${name}` },
+    header: { eyebrow: { superadmin: "Governance", institutionAdmin: "Institution admin", director: "Director" }, title: "Institutions", descriptionDefault: "The institutions that use MagicBox, with their users and their boxes.", descriptionScoped: (name) => `${name}: contact details, users, and boxes.`, descriptionDirector: (name) => `Institution view for ${name}, designed for general follow-up, contact, and current coverage.`, newInstitution: "New institution", creationUnavailable: "Creation unavailable", activeInstitution: (name) => `Active institution: ${name}` },
     summaries: { institutions: "Institutions", linkedUsers: "Linked users", linkedDevices: "Linked devices", linkedGroups: "Linked groups", linkedStudents: "Linked students", needReview: "Need review", withLogo: "With logo" },
     focus: { title: "Focus list", hint: "Prioritize institutions with pending data or follow-up signals before editing base data.", results: (count) => `${count} results`, clear: "Clear focus" },
     map: { titleDefault: "Institution map", titleDirector: "Institutions to follow up", descriptionDefault: "Select an institution to work from the central body: review details, edit, and operate without sidebars.", descriptionDirector: "Select an institution to review contact, current coverage, and general follow-up signals.", searchPlaceholder: "Search institution by name", editSelected: "Edit selected", clearSelection: "Clear institution", empty: "No institutions to show with the current filters.", contact: "Contact", users: "Users", devices: "Devices", state: "State", updated: "Updated", noLocation: "No location", active: "active", deleted: "deleted", logo: "logo", noLogo: "no logo", review: "review" },
@@ -163,7 +163,7 @@ const institutionsOverviewMessages: Record<AppLanguage, {
     groups: { title: "Groups and player profiles", description: "The institution's groups, with the students and profiles in each one.", empty: "Select an institution to see its groups and linked player profiles.", loadedGroups: "Loaded groups", loadedGroupsHint: "You can select a group or leave everything unselected until deciding which detail to open.", deleteGroup: "Delete group", clearGroup: "Clear group" },
   },
   pt: {
-    header: { eyebrow: { superadmin: "Superadmin", institutionAdmin: "Admin. institucional", director: "Direção" }, title: "Instituições", descriptionDefault: "As instituições que usam MagicBox, com seus usuários e suas caixas.", descriptionScoped: (name) => `${name}: dados de contato, usuários e caixas.`, descriptionDirector: (name) => `Visão institucional sobre ${name}, pensada para acompanhamento geral, contato e cobertura atual.`, newInstitution: "Nova instituição", creationUnavailable: "Cadastro indisponível", activeInstitution: (name) => `Instituição ativa: ${name}` },
+    header: { eyebrow: { superadmin: "Governança", institutionAdmin: "Admin. institucional", director: "Direção" }, title: "Instituições", descriptionDefault: "As instituições que usam MagicBox, com seus usuários e suas caixas.", descriptionScoped: (name) => `${name}: dados de contato, usuários e caixas.`, descriptionDirector: (name) => `Visão institucional sobre ${name}, pensada para acompanhamento geral, contato e cobertura atual.`, newInstitution: "Nova instituição", creationUnavailable: "Cadastro indisponível", activeInstitution: (name) => `Instituição ativa: ${name}` },
     summaries: { institutions: "Instituições", linkedUsers: "Usuários vinculados", linkedDevices: "Dispositivos vinculados", linkedGroups: "Grupos vinculados", linkedStudents: "Estudantes vinculados", needReview: "Precisam de revisão", withLogo: "Com logo carregado" },
     focus: { title: "Focar lista", hint: "Priorize instituições com dados pendentes ou sinais de acompanhamento antes de editar os dados base.", results: (count) => `${count} resultados`, clear: "Limpar foco" },
     map: { titleDefault: "Mapa institucional", titleDirector: "Instituições para acompanhamento", descriptionDefault: "Selecione uma instituição para trabalhar do corpo central: ver detalhe, editar e operar sem barras laterais.", descriptionDirector: "Selecione uma instituição para revisar contato, cobertura atual e sinais gerais de acompanhamento.", searchPlaceholder: "Buscar instituição por nome", editSelected: "Editar selecionada", clearSelection: "Deselecionar instituição", empty: "Não há instituições para mostrar com os filtros atuais.", contact: "Contato", users: "Usuários", devices: "Dispositivos", state: "Estado", updated: "Atualizado", noLocation: "Sem localização", active: "ativa", deleted: "excluída", logo: "logo", noLogo: "sem logo", review: "revisar" },
@@ -173,34 +173,35 @@ const institutionsOverviewMessages: Record<AppLanguage, {
   },
 };
 
-function SummaryCard({
-  label,
-  value,
-  hint,
-  icon: Icon,
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-  icon: React.ComponentType<{ className?: string }>;
-}) {
-  return (
-    <Card data-mb-stat={statTone(Icon)} className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
-      <CardContent className="p-5">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-sm text-muted-foreground">{label}</p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight text-foreground">{value}</p>
-            {hint ? <p className="mt-2 text-sm leading-6 text-muted-foreground">{hint}</p> : null}
-          </div>
-          <div data-mb-stat-icon className="rounded-2xl bg-primary/12 p-3 text-primary">
-            <Icon className="size-5" />
-          </div>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
+const institutionsListText: Record<AppLanguage, {
+  title: string; boxes: string; incomplete: string; incompleteShort: string; incompleteHint: string; complete: string; show: string; noun: string;
+  active: string; deleted: string; missingPrefix: string;
+  focus: { all: string; active: string; noUsers: string; noDevices: string; noLogo: string };
+  cols: { institution: string; place: string; data: string };
+  missing: { phone: string; address: string; web: string; logo: string };
+}> = {
+  es: {
+    title: "Todas las instituciones", boxes: "Cajas", incomplete: "Datos incompletos", incompleteShort: "Incompletos", incompleteHint: "Falta teléfono, dirección, web o logo", complete: "Completos", show: "Ver", noun: "instituciones",
+    active: "Activa", deleted: "Eliminada", missingPrefix: "Falta:",
+    focus: { all: "Todas", active: "Con partidas recientes", noUsers: "Sin usuarios", noDevices: "Sin cajas", noLogo: "Sin logo" },
+    cols: { institution: "Institución", place: "Ubicación", data: "Datos" },
+    missing: { phone: "teléfono", address: "dirección", web: "web", logo: "logo" },
+  },
+  en: {
+    title: "All institutions", boxes: "Boxes", incomplete: "Incomplete details", incompleteShort: "Incomplete", incompleteHint: "Missing phone, address, website, or logo", complete: "Complete", show: "Show", noun: "institutions",
+    active: "Active", deleted: "Deleted", missingPrefix: "Missing:",
+    focus: { all: "All", active: "With recent games", noUsers: "No users", noDevices: "No boxes", noLogo: "No logo" },
+    cols: { institution: "Institution", place: "Location", data: "Details" },
+    missing: { phone: "phone", address: "address", web: "website", logo: "logo" },
+  },
+  pt: {
+    title: "Todas as instituições", boxes: "Caixas", incomplete: "Dados incompletos", incompleteShort: "Incompletos", incompleteHint: "Falta telefone, endereço, site ou logo", complete: "Completos", show: "Ver", noun: "instituições",
+    active: "Ativa", deleted: "Excluída", missingPrefix: "Falta:",
+    focus: { all: "Todas", active: "Com partidas recentes", noUsers: "Sem usuários", noDevices: "Sem caixas", noLogo: "Sem logo" },
+    cols: { institution: "Instituição", place: "Localização", data: "Dados" },
+    missing: { phone: "telefone", address: "endereço", web: "site", logo: "logo" },
+  },
+};
 
 type FormMode = "create" | "edit";
 type InstitutionFocusFilter = "all" | "review" | "no_logo" | "no_users" | "no_devices" | "active_operation";
@@ -342,6 +343,7 @@ function InstitutionAvatar({
 export function InstitutionsOverview() {
   const { language } = useLanguage();
   const t = institutionsOverviewMessages[language];
+  const IL = institutionsListText[language];
   const { notify } = useNotifications();
   const { tokens, user: currentUser } = useAuth();
   const queryClient = useQueryClient();
@@ -712,14 +714,6 @@ export function InstitutionsOverview() {
     };
   }, [institutionRows]);
 
-  const focusSegments = [
-    { key: "all" as const, label: "Todas", count: metrics.totalInstitutions },
-    { key: "review" as const, label: "Con observaciones", count: metrics.reviewInstitutions },
-    { key: "no_logo" as const, label: "Sin logo", count: metrics.totalInstitutions - metrics.institutionsWithLogo },
-    { key: "no_users" as const, label: "Sin usuarios", count: metrics.institutionsWithoutUsers },
-    { key: "no_devices" as const, label: "Sin dispositivos", count: metrics.institutionsWithoutDevices },
-    { key: "active_operation" as const, label: "Operación activa", count: metrics.institutionsWithActiveOperation },
-  ];
 
   const isSaving =
     createInstitutionMutation.isPending || updateInstitutionMutation.isPending || deleteInstitutionMutation.isPending;
@@ -1009,162 +1003,89 @@ export function InstitutionsOverview() {
               : t.header.descriptionScoped(scopedInstitutionName || (language === "en" ? "the institution" : language === "pt" ? "a instituição" : "la institución"))
             : t.header.descriptionDefault
         }
+        actions={canCreateInstitutions ? (
+          <Button type="button" onClick={openCreateInstitutionForm}>
+            <UserPlus className="size-4" />
+            {t.header.newInstitution}
+          </Button>
+        ) : undefined}
       />
 
-      {scopedInstitutionName ? (
-        <div className="flex flex-wrap gap-2">
-          <Badge variant="outline">{t.header.activeInstitution(scopedInstitutionName)}</Badge>
-        </div>
-      ) : null}
+      {institutionsQuery.isLoading ? (
+        <StatGrid>{Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-[74px] rounded-2xl" />)}</StatGrid>
+      ) : (
+        <StatGrid>
+          <StatTile label={t.summaries.institutions} value={metrics.totalInstitutions} icon={Building2} onSelect={() => { setFocusFilter("all"); setQuery(""); }} isActive={focusFilter === "all" && !query.trim()} />
+          <StatTile label={t.summaries.linkedUsers} value={metrics.totalUsersLinked} icon={Users} />
+          <StatTile label={IL.boxes} value={metrics.totalDevicesLinked} icon={Smartphone} />
+          <StatTile label={IL.incomplete} value={metrics.reviewInstitutions} icon={ShieldCheck} hint={IL.incompleteHint} onSelect={() => setFocusFilter(focusFilter === "review" ? "all" : "review")} isActive={focusFilter === "review"} />
+        </StatGrid>
+      )}
 
-      <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(220px,1fr))]">
-        {institutionsQuery.isLoading ? (
-          Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-32 rounded-2xl" />)
-        ) : (
-          <>
-            <SummaryCard
-              label={t.summaries.institutions}
-              value={String(metrics.totalInstitutions)}
-              icon={Building2}
-            />
-            <SummaryCard
-              label={t.summaries.linkedUsers}
-              value={String(metrics.totalUsersLinked)}
-              icon={Users}
-            />
-            <SummaryCard
-              label={t.summaries.linkedDevices}
-              value={String(metrics.totalDevicesLinked)}
-              icon={Smartphone}
-            />
-            <SummaryCard
-              label={t.summaries.linkedGroups}
-              value={String(metrics.totalClassesLinked)}
-              icon={Building2}
-            />
-            <SummaryCard
-              label={t.summaries.linkedStudents}
-              value={String(metrics.totalStudentsLinked)}
-              icon={Users}
-            />
-            <SummaryCard
-              label={t.summaries.needReview}
-              value={String(metrics.reviewInstitutions)}
-              icon={ShieldCheck}
-            />
-            <SummaryCard
-              label={t.summaries.withLogo}
-              value={String(metrics.institutionsWithLogo)}
-              icon={Building2}
-            />
-          </>
-        )}
-      </div>
-
-      <Card className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
-        <CardContent className="p-5">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <div>
-              <p className="text-sm font-semibold text-foreground">{t.focus.title}</p>
-              <p className="text-sm text-muted-foreground">{t.focus.hint}</p>
-            </div>
-            <Badge variant="outline">{t.focus.results(filtered.length)}</Badge>
-          </div>
-          <div className="flex flex-wrap gap-2">
-          {focusSegments.map((segment) => (
-            <Button
-              key={segment.key}
-              type="button"
-              size="sm"
-              variant={focusFilter === segment.key ? "default" : "outline"}
-              onClick={() => setFocusFilter(segment.key)}
-            >
-              {segment.label}
-              <Badge variant={focusFilter === segment.key ? "secondary" : "outline"} className={focusFilter === segment.key ? "bg-white/90 text-foreground" : ""}>
-                {segment.count}
-              </Badge>
-            </Button>
-          ))}
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            onClick={() => {
-              setFocusFilter("all");
-              setQuery("");
-            }}
-          >
-            {t.focus.clear}
-          </Button>
-          </div>
-        </CardContent>
-      </Card>
+      <ListToolbar
+        query={query}
+        onQuery={setQuery}
+        placeholder={t.map.searchPlaceholder}
+        activeCount={(query.trim() ? 1 : 0) + (focusFilter !== "all" ? 1 : 0)}
+        onClear={() => { setFocusFilter("all"); setQuery(""); }}
+        extra={scopedInstitutionName ? <div className="flex flex-wrap gap-2"><Badge variant="outline">{t.header.activeInstitution(scopedInstitutionName)}</Badge></div> : undefined}
+      >
+        <ToolbarSelect<InstitutionFocusFilter>
+          label={IL.show}
+          value={focusFilter}
+          onChange={setFocusFilter}
+          options={[
+            { value: "all", label: IL.focus.all },
+            { value: "review", label: IL.incomplete },
+            { value: "active_operation", label: IL.focus.active },
+            { value: "no_users", label: IL.focus.noUsers },
+            { value: "no_devices", label: IL.focus.noDevices },
+            { value: "no_logo", label: IL.focus.noLogo },
+          ]}
+        />
+      </ListToolbar>
 
       <div className="space-y-6">
-        <Card ref={resultsRef} className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
-          <CardHeader>
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-              <div>
-                <CardTitle>{isDirectorView ? t.map.titleDirector : t.map.titleDefault}</CardTitle>
-                <CardDescription>
-                  {isDirectorView
-                    ? t.map.descriptionDirector
-                    : t.map.descriptionDefault}
-                </CardDescription>
-              </div>
-              <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
-                <div className="relative min-w-64 sm:flex-1 lg:min-w-72 lg:flex-none">
-                  <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    value={query}
-                    onChange={(event) => setQuery(event.target.value)}
-                    placeholder={t.map.searchPlaceholder}
-                    className="pl-9"
-                  />
-                </div>
-                <div className="flex flex-wrap gap-3">
-                  <Button type="button" onClick={openCreateInstitutionForm} disabled={!canCreateInstitutions}>
-                    <UserPlus className="size-4" />
-                    {canCreateInstitutions ? t.header.newInstitution : t.header.creationUnavailable}
-                  </Button>
-                  <Button type="button" variant="outline" onClick={openEditInstitutionForm} disabled={!selectedInstitution || mode === "create"}>
-                    {t.map.editSelected}
-                  </Button>
-                  <Button type="button" variant="ghost" onClick={clearInstitutionSelection} disabled={!selectedInstitution}>
-                    {t.map.clearSelection}
-                  </Button>
-                </div>
-                <ListPaginationControls
-                  pageSize={pagination.pageSize}
-                  setPageSize={pagination.setPageSize}
-                  currentPage={pagination.currentPage}
-                  totalPages={pagination.totalPages}
-                  totalItems={pagination.totalItems}
-                  paginationStart={pagination.paginationStart}
-                  paginationEnd={pagination.paginationEnd}
-                  goToPreviousPage={pagination.goToPreviousPage}
-                  goToNextPage={pagination.goToNextPage}
-                />
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent className="overflow-x-auto p-0">
+        <div ref={resultsRef}>
+          <ListCard
+            title={isDirectorView ? t.map.titleDirector : IL.title}
+            count={resultsText(language, filtered.length, metrics.totalInstitutions, IL.noun)}
+            actions={selectedInstitution ? (
+              <>
+                <Button type="button" variant="outline" size="sm" onClick={openEditInstitutionForm} disabled={mode === "create"}>{t.map.editSelected}</Button>
+                <Button type="button" variant="ghost" size="sm" onClick={clearInstitutionSelection}>{t.map.clearSelection}</Button>
+              </>
+            ) : undefined}
+            footer={filtered.length > 0 ? (
+              <ListPaginationControls
+                pageSize={pagination.pageSize}
+                setPageSize={pagination.setPageSize}
+                currentPage={pagination.currentPage}
+                totalPages={pagination.totalPages}
+                totalItems={pagination.totalItems}
+                paginationStart={pagination.paginationStart}
+                paginationEnd={pagination.paginationEnd}
+                goToPreviousPage={pagination.goToPreviousPage}
+                goToNextPage={pagination.goToNextPage}
+              />
+            ) : undefined}
+          >
             {institutionsQuery.isLoading ? (
               <div className="p-6">
-                <Skeleton className="h-72 w-full rounded-none" />
+                <Skeleton className="h-72 w-full rounded-xl" />
               </div>
             ) : institutionsQuery.error ? (
               <div className="p-6 text-sm text-destructive">{getErrorMessage(institutionsQuery.error)}</div>
             ) : (
               <Table>
                 <TableHeader>
-                  <TableRow>
-                    <TableHead>Institución</TableHead>
-                    <TableHead>{t.map.contact}</TableHead>
-                    <TableHead>{t.map.users}</TableHead>
-                    <TableHead>{t.map.devices}</TableHead>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead>{IL.cols.institution}</TableHead>
+                    <TableHead>{IL.cols.place}</TableHead>
+                    <TableHead className="text-right">{t.map.users}</TableHead>
+                    <TableHead className="text-right">{IL.boxes}</TableHead>
                     <TableHead>{t.map.state}</TableHead>
-                    <TableHead>{t.map.updated}</TableHead>
+                    <TableHead>{IL.cols.data}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -1177,35 +1098,36 @@ export function InstitutionsOverview() {
                   ) : (
                     pagination.paginatedItems.map((item) => {
                       const active = mode === "edit" && selectedInstitution?.id === item.id;
+                      const missing = [
+                        !item.phoneNumber ? IL.missing.phone : null,
+                        !item.address?.addressFirstLine ? IL.missing.address : null,
+                        !item.url ? IL.missing.web : null,
+                        !item.imageUrl ? IL.missing.logo : null,
+                      ].filter(Boolean).join(", ");
+                      const place = [item.city, item.country].filter(Boolean).join(", ");
                       return (
-                        <TableRow key={item.id} className={cn("cursor-pointer", active && "border-primary/30 bg-primary/8")} onClick={() => selectInstitution(item)}>
+                        <TableRow key={item.id} className={cn("cursor-pointer", active && "bg-primary/8 hover:bg-primary/10")} onClick={() => selectInstitution(item)}>
+                          <TableCell className="max-w-[300px]">
+                            <NameCell leading={<InstitutionAvatar name={item.name} imageUrl={item.imageUrl} className="size-9 text-[11px]" />} title={item.name} subtitle={item.email} />
+                          </TableCell>
+                          <TableCell className="max-w-[220px]">
+                            <NameCell title={place || <Muted>{t.map.noLocation}</Muted>} subtitle={item.phoneNumber || undefined} />
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums">{item.userCount}</TableCell>
+                          <TableCell className="text-right tabular-nums">{item.deviceCount}</TableCell>
                           <TableCell>
-                            <div className="flex min-w-0 items-center gap-3">
-                              <InstitutionAvatar name={item.name} imageUrl={item.imageUrl} className="size-10 text-[11px]" />
-                              <div className="min-w-0">
-                                <p className="truncate font-medium text-foreground">{item.name}</p>
-                                <p className="truncate text-xs text-muted-foreground">{item.email}</p>
-                              </div>
-                            </div>
+                            <StatusPill tone={item.status === "active" ? "success" : "neutral"}>{item.status === "active" ? IL.active : IL.deleted}</StatusPill>
                           </TableCell>
                           <TableCell>
-                            <div>
-                              <p>{item.phoneNumber || "-"}</p>
-                              <p className="text-xs text-muted-foreground">{item.city || item.country || t.map.noLocation}</p>
-                            </div>
+                            {missing ? (
+                              <>
+                                <StatusPill tone="warning" title={missing}>{IL.incompleteShort}</StatusPill>
+                                <p className="mt-1 max-w-[220px] truncate text-xs text-muted-foreground">{IL.missingPrefix} {missing}</p>
+                              </>
+                            ) : (
+                              <StatusPill tone="success">{IL.complete}</StatusPill>
+                            )}
                           </TableCell>
-                          <TableCell>{item.userCount}</TableCell>
-                          <TableCell>{item.deviceCount}</TableCell>
-                          <TableCell>
-                            <div className="flex flex-wrap gap-2">
-                              <Badge variant={item.status === "active" ? "success" : "outline"}>
-                                {item.status === "active" ? t.map.active : t.map.deleted}
-                              </Badge>
-                              <Badge variant={item.imageUrl ? "secondary" : "outline"}>{item.imageUrl ? t.map.logo : t.map.noLogo}</Badge>
-                              {item.needsReview ? <Badge variant="outline">{t.map.review}</Badge> : null}
-                            </div>
-                          </TableCell>
-                          <TableCell>{formatDateTime(item.updatedAt || item.createdAt)}</TableCell>
                         </TableRow>
                       );
                     })
@@ -1213,11 +1135,12 @@ export function InstitutionsOverview() {
                 </TableBody>
               </Table>
             )}
-          </CardContent>
-        </Card>
+          </ListCard>
+        </div>
 
-        {renderInstitutionEditorPanel()}
+        {selectedInstitution || mode === "create" ? renderInstitutionEditorPanel() : null}
 
+        {selectedInstitution ? (
         <Card ref={detailRef} className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
           <CardHeader>
             <CardTitle>{t.impact.title}</CardTitle>
@@ -1373,48 +1296,8 @@ export function InstitutionsOverview() {
             )}
           </CardContent>
         </Card>
+        ) : null}
       </div>
-
-      <Card className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
-        <CardHeader>
-          <CardTitle>{t.review.title}</CardTitle>
-          <CardDescription>
-            {t.review.description}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
-          {institutionsQuery.isLoading ? (
-            Array.from({ length: 3 }).map((_, index) => <Skeleton key={index} className="h-24 rounded-2xl" />)
-          ) : institutionRows.filter((item) => item.needsReview).length === 0 ? (
-            <div className="rounded-2xl bg-background/70 p-4 text-sm text-muted-foreground">
-              {t.review.empty}
-            </div>
-          ) : (
-            institutionRows
-              .filter((item) => item.needsReview)
-              .slice(0, 6)
-              .map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => selectInstitution(item)}
-                  className="rounded-2xl border border-border bg-white/80 p-4 text-left transition hover:border-primary/40 hover:bg-primary/5"
-                >
-                  <p className="text-sm font-semibold text-foreground">{item.name}</p>
-                  <p className="mt-1 text-sm text-muted-foreground">{item.email}</p>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {!item.phoneNumber ? <Badge variant="outline">{t.review.noPhone}</Badge> : null}
-                    {!item.url ? <Badge variant="outline">{t.review.noUrl}</Badge> : null}
-                    {!item.address?.addressFirstLine ? <Badge variant="outline">{t.review.noAddress}</Badge> : null}
-                    {!item.imageUrl ? <Badge variant="outline">{t.review.noLogo}</Badge> : null}
-                    {item.userCount > 0 ? <Badge variant="secondary">{t.review.users(item.userCount)}</Badge> : null}
-                    {item.deviceCount > 0 ? <Badge variant="outline">{t.review.devices(item.deviceCount)}</Badge> : null}
-                  </div>
-                </button>
-              ))
-          )}
-        </CardContent>
-      </Card>
 
       <Card className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
         <CardHeader>

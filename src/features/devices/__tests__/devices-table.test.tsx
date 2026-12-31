@@ -283,10 +283,10 @@ describe("DevicesTable", () => {
 
     renderDevicesTable();
 
-    fireEvent.click(screen.getByRole("button", { name: /Ver foco Con responsable/i }));
+    fireEvent.change(screen.getByLabelText("Ver"), { target: { value: "with_owner" } });
 
-    expect(screen.getByText(/Enfoque · Con responsable/i)).toBeInTheDocument();
-    expect(screen.getByText(/1 de 2 dispositivos con el recorte actual/i)).toBeInTheDocument();
+    expect(screen.getByLabelText("Ver")).toHaveValue("with_owner");
+    expect(screen.getByText(/1 de 2 cajas/i)).toBeInTheDocument();
     expect(screen.queryAllByText("MagicBox Aula 1").length).toBeGreaterThan(0);
     expect(screen.queryAllByText("MagicBox Aula 2")).toHaveLength(0);
   });
@@ -482,7 +482,7 @@ describe("DevicesTable", () => {
     renderDevicesTable();
 
     expect(screen.getByText("Docente")).toBeInTheDocument();
-    expect(screen.queryAllByText(/mis dispositivos/i).length).toBeGreaterThan(0);
+    expect(screen.queryAllByText(/Mis cajas/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/Con actividad/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByText("MagicBox Aula 1"));
@@ -539,7 +539,7 @@ describe("DevicesTable", () => {
 
     expect(screen.getByText("Dirección")).toBeInTheDocument();
     expect(screen.getAllByText(/Sin responsable/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Conviene revisar/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Para revisar/i).length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByText("MagicBox Aula 1"));
 

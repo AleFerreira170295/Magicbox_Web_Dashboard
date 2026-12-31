@@ -1,14 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { type ComponentType, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Activity, Cpu, HardDriveDownload, Search, Users, Waves } from "lucide-react";
+import { Activity, Cpu, HardDriveDownload, Users, Waves } from "lucide-react";
 import { SectionHeader } from "@/components/section-header";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { ListPaginationControls, useListPagination } from "@/components/ui/list-pagination-controls";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -22,9 +21,9 @@ import { useSyncSessions } from "@/features/syncs/api";
 import { SyncNavigation } from "@/features/syncs/sync-navigation";
 import { useUsers } from "@/features/users/api";
 import { cn, formatDateTime, getErrorMessage } from "@/lib/utils";
-import { statTone } from "@/lib/stat-tone";
 import { useRevealOnChange } from "@/lib/use-reveal-on-change";
 import { ListEmptyState } from "@/components/list-empty-state";
+import { DateCell, Initials, ListCard, ListToolbar, Muted, NameCell, StatGrid, StatTile, StatusPill, ToolbarSelect, accessView, resultsText } from "@/components/list-kit";
 
 const syncsMessages: Record<AppLanguage, {
   eyebrow: {
@@ -105,7 +104,7 @@ const syncsMessages: Record<AppLanguage, {
       relation: { title: "Relación con partidas", description: "Si una sync puede vincularse con una partida asociada, la conexión queda resumida sin meterse en detalles técnicos." },
     },
     summaryLabels: { syncs: "Envíos", sample: "Envíos en la muestra", withEvidence: "Con evidencia", withParticipants: "Con participantes", withDevice: "Con dispositivo", withVersion: "Con versión", unresolved: "Sin asociación" },
-    listTitles: { default: "Sesiones sincronizadas", teacher: "Sincronizaciones para aula", director: "Sincronizaciones para seguimiento", family: "Actividad de sincronización", researcher: "Muestra de sincronizaciones" },
+    listTitles: { default: "Envíos recibidos", teacher: "Sincronizaciones para aula", director: "Sincronizaciones para seguimiento", family: "Actividad de sincronización", researcher: "Muestra de sincronizaciones" },
     listDescriptions: {
       default: "Elegí un envío para ver desde qué caja llegó, quiénes jugaron y los datos recibidos.",
       teacher: "Seleccioná una sincronización para entender rápido dispositivo, participantes y vínculo con partida desde una lectura docente.",
@@ -210,34 +209,49 @@ const syncsMessages: Record<AppLanguage, {
   },
 };
 
-function SummaryCard({
-  label,
-  value,
-  hint,
-  icon: Icon,
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-  icon: ComponentType<{ className?: string }>;
-}) {
-  return (
-    <Card data-mb-stat={statTone(Icon)} className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
-      <CardContent className="p-5">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-sm text-muted-foreground">{label}</p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight text-foreground">{value}</p>
-            {hint ? <p className="mt-2 text-sm leading-6 text-muted-foreground">{hint}</p> : null}
-          </div>
-          <div data-mb-stat-icon className="rounded-2xl bg-primary/12 p-3 text-primary">
-            <Icon className="size-5" />
-          </div>
-        </div>
-      </CardContent>
-    </Card>
-  );
+function sourceKind(source?: string | null): "cable" | "ble" | "app" | "unknown" {
+  const s = (source || "").toLowerCase();
+  if (s.includes("cable") || s.includes("usb") || s.includes("serial")) return "cable";
+  if (s.includes("ble") || s.includes("bluetooth")) return "ble";
+  if (s.includes("app") || s.includes("mobile") || s.includes("android") || s.includes("ios")) return "app";
+  return "unknown";
 }
+
+const syncsListText: Record<AppLanguage, {
+  syncs: string; matched: string; matchedHint: string; unassigned: string; unassignedHint: string; search: string;
+  data: string; dataAll: string; dataWith: string; dataWithout: string; access: string; noun: string; syncTitle: string; noUser: string;
+  source: (s?: string | null) => string; gameLinked: (id: string) => string; gameNone: string;
+  cols: { sync: string; box: string; user: string; players: string; game: string; date: string };
+  accessOpts: { owned: string; institution: string; shared: string; unresolved: string };
+}> = {
+  es: {
+    syncs: "Envíos", matched: "Con partida", matchedHint: "Quedaron unidos a una partida", unassigned: "Sin asignar", unassignedHint: "Caja sin institución ni responsable",
+    search: "Buscar por caja, mazo o usuario", data: "Datos del juego", dataAll: "Todos", dataWith: "Con datos", dataWithout: "Sin datos",
+    access: "Acceso", noun: "envíos", syncTitle: "Envío de partidas", noUser: "Sin usuario",
+    source: (s) => ({ cable: "Por cable", ble: "Por Bluetooth", app: "Desde la app", unknown: "Origen sin identificar" })[sourceKind(s)],
+    gameLinked: (id) => (id ? `Partida ${id}` : "Con partida"), gameNone: "Sin partida",
+    cols: { sync: "Envío", box: "Caja", user: "Usuario", players: "Jugadores", game: "Partida", date: "Recibido" },
+    accessOpts: { owned: "Mis cajas", institution: "Mi institución", shared: "Compartidos", unresolved: "Sin asignar" },
+  },
+  en: {
+    syncs: "Syncs", matched: "With game", matchedHint: "Linked to a game", unassigned: "Unassigned", unassignedHint: "Box with no institution or owner",
+    search: "Search by box, deck, or user", data: "Game data", dataAll: "All", dataWith: "With data", dataWithout: "No data",
+    access: "Access", noun: "syncs", syncTitle: "Game upload", noUser: "No user",
+    source: (s) => ({ cable: "By cable", ble: "By Bluetooth", app: "From the app", unknown: "Unknown source" })[sourceKind(s)],
+    gameLinked: (id) => (id ? `Game ${id}` : "With game"), gameNone: "No game",
+    cols: { sync: "Sync", box: "Box", user: "User", players: "Players", game: "Game", date: "Received" },
+    accessOpts: { owned: "My boxes", institution: "My institution", shared: "Shared", unresolved: "Unassigned" },
+  },
+  pt: {
+    syncs: "Envios", matched: "Com partida", matchedHint: "Ficaram ligados a uma partida", unassigned: "Sem atribuição", unassignedHint: "Caixa sem instituição nem responsável",
+    search: "Buscar por caixa, baralho ou usuário", data: "Dados do jogo", dataAll: "Todos", dataWith: "Com dados", dataWithout: "Sem dados",
+    access: "Acesso", noun: "envios", syncTitle: "Envio de partidas", noUser: "Sem usuário",
+    source: (s) => ({ cable: "Por cabo", ble: "Por Bluetooth", app: "Pelo app", unknown: "Origem não identificada" })[sourceKind(s)],
+    gameLinked: (id) => (id ? `Partida ${id}` : "Com partida"), gameNone: "Sem partida",
+    cols: { sync: "Envio", box: "Caixa", user: "Usuário", players: "Jogadores", game: "Partida", date: "Recebido" },
+    accessOpts: { owned: "Minhas caixas", institution: "Minha instituição", shared: "Compartilhados", unresolved: "Sem atribuição" },
+  },
+};
 
 function getSyncInitials(source?: string | null, deckName?: string | null) {
   return (deckName || source || "Sync")
@@ -280,6 +294,7 @@ export function SyncsTable() {
   const [query, setQuery] = useState("");
   const [rawFilter, setRawFilter] = useState<"all" | "with-raw" | "without-raw">("all");
   const [accessFilter, setAccessFilter] = useState<"all" | "owned" | "institution" | "shared" | "unresolved">("all");
+  const SL = syncsListText[language];
   // Al cambiar un filtro, la pantalla baja a los resultados.
   const resultsRef = useRevealOnChange<HTMLDivElement>([rawFilter, accessFilter]);
   const [selectedSyncId, setSelectedSyncId] = useState<string | null>(null);
@@ -441,13 +456,6 @@ export function SyncsTable() {
   const selectedDevice = selectedSync?.device || null;
   const selectedUser = selectedSync?.user || null;
   const selectedRawKeys = Object.keys(selectedSync?.rawPayload || {});
-  const accessSegments = [
-    { key: "all" as const, label: t.accessOptions.all, count: metrics.total },
-    { key: "owned" as const, label: t.accessOptions.owned, count: metrics.ownedSyncs },
-    { key: "institution" as const, label: t.accessOptions.institution, count: metrics.institutionSyncs },
-    { key: "shared" as const, label: t.accessOptions.shared, count: syncRows.filter((sync) => sync.accessRelation === "compartido visible").length },
-    { key: "unresolved" as const, label: t.accessOptions.unresolved, count: metrics.unresolvedAssociations },
-  ];
 
   return (
     <div className="space-y-6">
@@ -455,61 +463,10 @@ export function SyncsTable() {
         eyebrow={isFamilyView ? t.eyebrow.family : isResearcherView ? t.eyebrow.researcher : canReadOperationalSyncs ? (isTeacherView ? t.eyebrow.teacher : isDirectorView ? t.eyebrow.director : isInstitutionAdminView ? t.eyebrow.institutionAdmin : t.eyebrow.default) : isTeacherView ? t.eyebrow.teacher : t.eyebrow.personal}
         title={t.title}
         description={isFamilyView ? t.description.family : isResearcherView ? t.description.researcher : isTeacherView ? t.description.teacher : isDirectorView ? t.description.director : canReadOperationalSyncs ? t.description.operational : t.description.personal}
-        actions={
-          <div className="grid w-full gap-3 md:grid-cols-2 2xl:grid-cols-[minmax(0,1.45fr)_minmax(220px,0.8fr)_minmax(220px,0.8fr)]">
-            <div className="relative min-w-0 md:col-span-2 2xl:col-span-1">
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder={t.searchPlaceholder}
-                className="w-full pl-9"
-              />
-            </div>
-            {isFamilyView ? null : (
-              <>
-                <select
-                  value={rawFilter}
-                  onChange={(event) => setRawFilter(event.target.value as "all" | "with-raw" | "without-raw")}
-                  className="h-10 min-w-0 w-full rounded-md border border-input bg-background px-3 text-sm"
-                >
-                  <option value="all">{t.rawOptions.all}</option>
-                  <option value="with-raw">{t.rawOptions.withRaw}</option>
-                  <option value="without-raw">{t.rawOptions.withoutRaw}</option>
-                </select>
-                <select
-                  value={accessFilter}
-                  onChange={(event) => setAccessFilter(event.target.value as "all" | "owned" | "institution" | "shared" | "unresolved")}
-                  className="h-10 min-w-0 w-full rounded-md border border-input bg-background px-3 text-sm"
-                >
-                  <option value="all">{t.accessOptions.all}</option>
-                  <option value="owned">{t.accessOptions.owned}</option>
-                  <option value="institution">{t.accessOptions.institution}</option>
-                  <option value="shared">{t.accessOptions.shared}</option>
-                  <option value="unresolved">{t.accessOptions.unresolved}</option>
-                </select>
-                {linkedBleDeviceId || linkedDeviceId ? (
-                  <button
-                    type="button"
-                    onClick={() => router.push(pathname)}
-                    className="inline-flex h-10 min-w-0 items-center justify-center rounded-md border border-primary/20 bg-primary/5 px-3 text-sm font-medium text-primary transition hover:bg-primary/10"
-                  >
-                    {t.clearCrossFilter}
-                  </button>
-                ) : null}
-              </>
-            )}
-          </div>
-        }
       />
 
       <SyncNavigation />
 
-      {linkedBleDeviceId || linkedDeviceId ? (
-        <div className="flex flex-wrap gap-2">
-          <Badge variant="outline">{t.filteredDevice(linkedDeviceName || linkedDeviceId || linkedBleDeviceId)}</Badge>
-        </div>
-      ) : null}
 
       {isResearcherView ? (
         <Card className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
@@ -549,60 +506,64 @@ export function SyncsTable() {
         </Card>
       ) : null}
 
-      {isFamilyView ? null : (
-        <Card className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
-          <CardContent className="p-5">
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <div>
-                <p className="text-sm font-semibold text-foreground">{t.accessAvailable}</p>
-              </div>
-              <Badge variant="outline">{filtered.length} resultados</Badge>
-            </div>
-            <div className="flex flex-wrap gap-2">
-            {accessSegments.map((segment) => (
-              <button
-                key={segment.key}
-                type="button"
-                onClick={() => setAccessFilter(segment.key)}
-                className={cn(
-                  "inline-flex w-full items-center justify-between gap-2 rounded-full border px-4 py-2 text-left text-sm font-medium transition sm:w-auto sm:justify-center",
-                  accessFilter === segment.key
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-background text-foreground hover:bg-accent",
-                )}
-              >
-                <span>{segment.label}</span>
-                <Badge variant={accessFilter === segment.key ? "secondary" : "outline"} className={accessFilter === segment.key ? "bg-white/90 text-foreground" : ""}>
-                  {segment.count}
-                </Badge>
-              </button>
-            ))}
-            </div>
-          </CardContent>
-        </Card>
+      {syncsQuery.isLoading ? (
+        <StatGrid>{Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-[74px] rounded-2xl" />)}</StatGrid>
+      ) : (
+        <StatGrid>
+          <StatTile label={isResearcherView ? t.summaryLabels.sample : SL.syncs} value={metrics.total} icon={Activity} onSelect={() => { setQuery(""); setRawFilter("all"); setAccessFilter("all"); }} isActive={!query.trim() && rawFilter === "all" && accessFilter === "all"} />
+          <StatTile label={SL.matched} value={metrics.matchedGames} icon={Waves} hint={SL.matchedHint} />
+          <StatTile label={t.summaryLabels.withParticipants} value={metrics.withParticipants} icon={Users} />
+          {isFamilyView ? (
+            <StatTile label={t.summaryLabels.withVersion} value={metrics.withFirmware} icon={Cpu} />
+          ) : (
+            <StatTile label={SL.unassigned} value={metrics.unresolvedAssociations} icon={HardDriveDownload} hint={SL.unassignedHint} onSelect={() => setAccessFilter(accessFilter === "unresolved" ? "all" : "unresolved")} isActive={accessFilter === "unresolved"} />
+          )}
+        </StatGrid>
       )}
 
-      <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(220px,1fr))]">
-        {syncsQuery.isLoading ? (
-          Array.from({ length: 5 }).map((_, index) => <Skeleton key={index} className="h-32 rounded-2xl" />)
-        ) : (
-          <>
-            <SummaryCard label={isResearcherView ? t.summaryLabels.sample : t.summaryLabels.syncs} value={String(metrics.total)} icon={Activity} />
-            <SummaryCard label={t.summaryLabels.withEvidence} value={String(metrics.withRaw)} icon={HardDriveDownload} />
-            <SummaryCard label={t.summaryLabels.withParticipants} value={String(metrics.withParticipants)} icon={Users} />
-            <SummaryCard label={t.summaryLabels.withDevice} value={String(metrics.withDeviceLink)} icon={Waves} />
-            <SummaryCard label={isFamilyView ? t.summaryLabels.withVersion : t.summaryLabels.unresolved} value={String(isFamilyView ? metrics.withFirmware : metrics.unresolvedAssociations)} icon={isFamilyView ? Cpu : Activity} />
-          </>
+      <ListToolbar
+        query={query}
+        onQuery={setQuery}
+        placeholder={SL.search}
+        activeCount={(query.trim() ? 1 : 0) + (rawFilter !== "all" ? 1 : 0) + (accessFilter !== "all" ? 1 : 0) + (linkedBleDeviceId || linkedDeviceId ? 1 : 0)}
+        onClear={() => {
+          setQuery(""); setRawFilter("all"); setAccessFilter("all");
+          if (linkedBleDeviceId || linkedDeviceId) router.push(pathname);
+        }}
+        extra={linkedBleDeviceId || linkedDeviceId ? (
+          <div className="flex flex-wrap gap-2"><Badge variant="outline">{t.filteredDevice(linkedDeviceName || linkedDeviceId || linkedBleDeviceId)}</Badge></div>
+        ) : undefined}
+      >
+        {isFamilyView ? null : (
+          <ToolbarSelect<"all" | "with-raw" | "without-raw">
+            label={SL.data}
+            value={rawFilter}
+            onChange={setRawFilter}
+            options={[{ value: "all", label: SL.dataAll }, { value: "with-raw", label: SL.dataWith }, { value: "without-raw", label: SL.dataWithout }]}
+          />
         )}
-      </div>
+        {isFamilyView ? null : (
+          <ToolbarSelect<"all" | "owned" | "institution" | "shared" | "unresolved">
+            label={SL.access}
+            value={accessFilter}
+            onChange={setAccessFilter}
+            options={[
+              { value: "all", label: t.accessOptions.all },
+              { value: "owned", label: SL.accessOpts.owned },
+              { value: "institution", label: SL.accessOpts.institution },
+              { value: "shared", label: SL.accessOpts.shared },
+              { value: "unresolved", label: SL.accessOpts.unresolved },
+            ]}
+          />
+        )}
+      </ListToolbar>
 
-      <div className="grid gap-6 2xl:grid-cols-[minmax(0,1.35fr)_420px]">
-        <Card ref={resultsRef} className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
-          <CardHeader>
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-              <div>
-                <CardTitle>{isFamilyView ? t.listTitles.family : isResearcherView ? t.listTitles.researcher : isTeacherView ? t.listTitles.teacher : isDirectorView ? t.listTitles.director : t.listTitles.default}</CardTitle>
-              </div>
+      <div className="grid items-start gap-6 2xl:grid-cols-[minmax(0,1.5fr)_400px]">
+        <div ref={resultsRef} className="min-w-0">
+          <ListCard
+            title={isFamilyView ? t.listTitles.family : isResearcherView ? t.listTitles.researcher : isTeacherView ? t.listTitles.teacher : isDirectorView ? t.listTitles.director : t.listTitles.default}
+            count={resultsText(language, filtered.length, metrics.total, SL.noun)}
+            footer={filtered.length > 0 ? (
               <ListPaginationControls
                 pageSize={pagination.pageSize}
                 setPageSize={pagination.setPageSize}
@@ -614,33 +575,31 @@ export function SyncsTable() {
                 goToPreviousPage={pagination.goToPreviousPage}
                 goToNextPage={pagination.goToNextPage}
               />
-            </div>
-          </CardHeader>
-          <CardContent className="overflow-x-auto p-0">
+            ) : undefined}
+          >
             {syncsQuery.isLoading ? (
               <div className="p-6">
-                <Skeleton className="h-72 w-full rounded-none" />
+                <Skeleton className="h-72 w-full rounded-xl" />
               </div>
             ) : syncsQuery.error ? (
               <div className="p-6 text-sm text-destructive">{getErrorMessage(syncsQuery.error)}</div>
             ) : (
               <Table>
                 <TableHeader>
-                  <TableRow>
-                    <TableHead>Sync ID</TableHead>
-                    <TableHead>Origen</TableHead>
-                    <TableHead>Dispositivo</TableHead>
-                    {isFamilyView ? null : <TableHead>Usuario</TableHead>}
-                    {isFamilyView ? null : <TableHead>Acceso</TableHead>}
-                    <TableHead>Participantes</TableHead>
-                    <TableHead>Raw</TableHead>
-                    <TableHead>Sincronizado</TableHead>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead>{SL.cols.sync}</TableHead>
+                    <TableHead>{SL.cols.box}</TableHead>
+                    {isFamilyView ? null : <TableHead>{SL.cols.user}</TableHead>}
+                    <TableHead className="text-right">{SL.cols.players}</TableHead>
+                    <TableHead>{SL.cols.game}</TableHead>
+                    {isFamilyView ? null : <TableHead>{SL.access}</TableHead>}
+                    <TableHead>{SL.cols.date}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filtered.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={isFamilyView ? 6 : 8} className="p-0">
+                      <TableCell colSpan={isFamilyView ? 5 : 7} className="p-0">
                         <ListEmptyState
                           screen="syncs"
                           filtered={syncRows.length > 0}
@@ -650,49 +609,42 @@ export function SyncsTable() {
                     </TableRow>
                   ) : (
                     pagination.paginatedItems.map((sync) => {
+                      const access = accessView(sync.accessRelation, language);
                       return (
                         <TableRow
                           key={sync.id}
-                          className={cn("cursor-pointer", selectedSyncId === sync.id && "border-primary/30 bg-primary/8")}
+                          className={cn("cursor-pointer", selectedSyncId === sync.id && "bg-primary/8 hover:bg-primary/10")}
                           onClick={() => setSelectedSyncId(sync.id)}
                         >
                           <TableCell>
-                            <div className="flex items-center gap-3">
-                              <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl border border-border/70 bg-white text-[11px] font-semibold text-primary">
-                                {getSyncInitials(sync.source || sync.sourceType, sync.deckName)}
-                              </div>
-                              <div className="min-w-0">
-                                <p className="max-w-40 truncate font-mono text-xs text-foreground">{sync.syncId || sync.id}</p>
-                                <p className="text-xs text-muted-foreground">{sync.evidenceState}</p>
-                              </div>
-                            </div>
+                            <NameCell
+                              leading={<Initials text={getSyncInitials(sync.source || sync.sourceType, sync.deckName)} />}
+                              title={sync.deckName || sync.matchedGame?.deckName || SL.syncTitle}
+                              subtitle={<>{SL.source(sync.source || sync.sourceType)} · <span className="font-mono text-[11px]">{sync.syncId || sync.id}</span></>}
+                            />
                           </TableCell>
-                          <TableCell>
-                            <div className="space-y-1">
-                              <Badge variant="secondary">{sync.source || sync.sourceType || "desconocido"}</Badge>
-                              {sync.matchedGame ? <Badge variant="outline">partida asociada</Badge> : null}
-                            </div>
+                          <TableCell className="max-w-[200px]">
+                            <span className="block truncate">{sync.device?.name || sync.deviceId || sync.bleDeviceId || <Muted>—</Muted>}</span>
                           </TableCell>
-                          <TableCell>{sync.device?.name || sync.deviceId || sync.bleDeviceId || "-"}</TableCell>
-                          {isFamilyView ? null : <TableCell>{sync.user?.fullName || sync.user?.email || sync.userId || "-"}</TableCell>}
                           {isFamilyView ? null : (
-                            <TableCell>
-                              <div className="flex flex-col gap-1">
-                                <Badge variant={sync.hasUnresolvedAssociation ? "warning" : "outline"}>{sync.accessRelation}</Badge>
-                                {sync.matchedGame ? <span className="text-xs text-muted-foreground">partida {sync.matchedGame.gameId || sync.matchedGame.id}</span> : null}
-                              </div>
+                            <TableCell className="max-w-[200px]">
+                              <span className="block truncate">{sync.user?.fullName || sync.user?.email || <Muted>{SL.noUser}</Muted>}</span>
                             </TableCell>
                           )}
+                          <TableCell className="text-right tabular-nums">{sync.participantCount}</TableCell>
                           <TableCell>
-                            <div className="flex flex-wrap gap-2">
-                              <Badge variant="secondary">{sync.participantCount}</Badge>
-                              <Badge variant={sync.hasRaw ? "success" : "outline"}>{sync.hasRaw ? "con evidencia" : "sin evidencia"}</Badge>
-                            </div>
+                            {sync.matchedGame ? (
+                              <StatusPill tone="success">{SL.gameLinked(String(sync.matchedGame.gameId || ""))}</StatusPill>
+                            ) : (
+                              <StatusPill tone="neutral">{SL.gameNone}</StatusPill>
+                            )}
                           </TableCell>
-                          <TableCell>
-                            <Badge variant={sync.hasRaw ? "success" : "outline"}>{sync.hasRaw ? "disponible" : "pendiente"}</Badge>
-                          </TableCell>
-                          <TableCell>{formatDateTime(sync.syncedAt || sync.receivedAt || sync.startedAt)}</TableCell>
+                          {isFamilyView ? null : (
+                            <TableCell>
+                              <StatusPill tone={access.tone}>{access.label}</StatusPill>
+                            </TableCell>
+                          )}
+                          <TableCell><DateCell value={sync.syncedAt || sync.receivedAt || sync.startedAt} /></TableCell>
                         </TableRow>
                       );
                     })
@@ -700,17 +652,17 @@ export function SyncsTable() {
                 </TableBody>
               </Table>
             )}
-          </CardContent>
-        </Card>
+          </ListCard>
+        </div>
 
         <Card ref={detailRef} className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
           <CardHeader>
-            <CardTitle>{isFamilyView ? "Resumen de sincronización" : isResearcherView ? "Detalle de evidencia" : isTeacherView ? "Detalle para aula" : isDirectorView ? "Detalle de seguimiento" : "Detalle de sync"}</CardTitle>
+            <CardTitle>{isFamilyView ? "Resumen de sincronización" : isResearcherView ? "Detalle de evidencia" : isTeacherView ? "Detalle para aula" : isDirectorView ? "Detalle de seguimiento" : "Detalle del envío"}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-5">
             {!selectedSync ? (
               <div className="rounded-2xl bg-background/70 p-4 text-sm text-muted-foreground">
-                {isFamilyView ? "Elegí una sincronización para revisar un resumen simple de actividad." : isResearcherView ? "Elegí una sincronización para revisar su detalle de evidencia." : isTeacherView ? "Elegí una sincronización para revisar su detalle de aula." : isDirectorView ? "Elegí una sincronización para revisar su detalle de seguimiento." : "Elegí una sincronización para revisar su detalle."}
+                {isFamilyView ? "Elegí una sincronización para revisar un resumen simple de actividad." : isResearcherView ? "Elegí una sincronización para revisar su detalle de evidencia." : isTeacherView ? "Elegí una sincronización para revisar su detalle de aula." : isDirectorView ? "Elegí una sincronización para revisar su detalle de seguimiento." : "Elegí un envío del listado para ver su detalle."}
               </div>
             ) : (
               <>

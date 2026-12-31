@@ -222,7 +222,7 @@ describe("SyncsTable", () => {
     renderSyncsTable();
 
     expect(screen.getByText("Docente")).toBeInTheDocument();
-    expect(screen.queryAllByText("historial personal").length).toBeGreaterThan(0);
+    expect(screen.queryAllByText(/Mi historial/).length).toBeGreaterThan(0);
   });
 
   it("adapts operational sync reading to a teacher-oriented framing", () => {
@@ -388,7 +388,7 @@ describe("SyncsTable", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Quitar selección/i }));
 
-    expect(screen.getByText(/Elegí una sincronización para revisar su detalle./i)).toBeInTheDocument();
+    expect(screen.getByText(/Elegí un envío del listado para ver su detalle./i)).toBeInTheDocument();
   });
 
   it("adapts copy for researcher sessions while preserving evidence detail", () => {

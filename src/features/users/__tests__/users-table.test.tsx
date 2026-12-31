@@ -182,7 +182,7 @@ describe("UsersTable", () => {
 
     renderUsersTable();
 
-    expect(screen.getByText("Usuarios")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Usuarios" })).toBeInTheDocument();
     expect(screen.getByText(/Institución activa: Colegio Norte/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Alta no disponible" })).not.toBeInTheDocument();
 
@@ -277,7 +277,7 @@ describe("UsersTable", () => {
 
     renderUsersTable();
 
-    fireEvent.click(screen.getAllByRole("button", { name: /Sin permisos especiales/i }).at(-1)!);
+    fireEvent.change(screen.getByLabelText("Ver"), { target: { value: "no_acl" } });
 
     expect(screen.queryAllByText("Lucía Gómez").length).toBeGreaterThan(0);
     expect(screen.queryAllByText("Juan Pérez")).toHaveLength(0);
@@ -312,10 +312,10 @@ describe("UsersTable", () => {
 
     renderUsersTable();
 
-    fireEvent.click(screen.getByRole("button", { name: /Ver foco Con permisos explícitos/i }));
+    fireEvent.change(screen.getByLabelText("Ver"), { target: { value: "with_acl" } });
 
-    expect(screen.getByText(/Enfoque · Con permisos especiales/i)).toBeInTheDocument();
-    expect(screen.getByText(/1 de 2 usuarios con el recorte actual/i)).toBeInTheDocument();
+    expect(screen.getByLabelText("Ver")).toHaveValue("with_acl");
+    expect(screen.getByText(/1 de 2 usuarios/i)).toBeInTheDocument();
     expect(screen.queryAllByText("Juan Pérez").length).toBeGreaterThan(0);
   });
 });

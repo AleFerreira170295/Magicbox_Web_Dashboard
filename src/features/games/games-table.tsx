@@ -1,11 +1,11 @@
 "use client";
 
-import { type ComponentType, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { BookOpen, CalendarDays, Filter, Gamepad2, Search, TimerReset, Trophy, Users } from "lucide-react";
+import { BookOpen, Filter, Gamepad2, TimerReset, Trophy, Users } from "lucide-react";
 import { SectionHeader } from "@/components/section-header";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ListPaginationControls, useListPagination } from "@/components/ui/list-pagination-controls";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -17,10 +17,10 @@ import { buildGameDetailHref, type GameAccessFilter, type GamePlayerModeFilter }
 import { buildGameRows } from "@/features/games/game-view";
 import { useLanguage, type AppLanguage } from "@/features/i18n/i18n-context";
 import { useInstitutions } from "@/features/institutions/api";
-import { cn, formatDateTime, getErrorMessage } from "@/lib/utils";
-import { statTone } from "@/lib/stat-tone";
+import { getErrorMessage } from "@/lib/utils";
 import { useRevealOnChange } from "@/lib/use-reveal-on-change";
 import { ListEmptyState } from "@/components/list-empty-state";
+import { DateCell, Initials, ListCard, ListToolbar, Muted, NameCell, StatGrid, StatTile, StatusPill, ToolbarSelect, accessView, resultsText } from "@/components/list-kit";
 
 const gamesMessages: Record<AppLanguage, {
   eyebrow: {
@@ -141,7 +141,7 @@ const gamesMessages: Record<AppLanguage, {
       researcher: "Vista de muestra de partidas para leer composición, asociaciones y densidad de turnos sin mezclarlo con operación de aula.",
       institutionAdmin: (institutionName) => `Vista de partidas para ${institutionName}, alineada al acceso institucional disponible.`,
     },
-    searchPlaceholder: "Filtrar por mazo, gameId, institución, dispositivo o jugador",
+    searchPlaceholder: "Buscar por mazo, institución, caja o jugador",
     allInstitutions: "Todas las instituciones",
     filters: { title: "Filtros", institution: "Institución", deck: "Mazo", device: "Dispositivo", playerName: "Nombre de jugador", playerCount: "Cantidad de jugadores", dateFrom: "Desde", dateTo: "Hasta", playerMode: "Tipo de jugadores", access: "Acceso", institutionPlaceholder: "Buscar institución", deckPlaceholder: "Buscar mazo", devicePlaceholder: "Buscar dispositivo", playerNamePlaceholder: "Buscar jugador", playerCountPlaceholder: "Ej. 2", clear: "Limpiar filtros", newestFirst: "Más nuevas primero" },
     playerModes: { all: "Todos los modos", registered: "Solo registrados", manual: "Solo manuales", mixed: "Mixtos" },
@@ -184,7 +184,7 @@ const gamesMessages: Record<AppLanguage, {
       researcher: "Sample-oriented game view to read composition, associations, and turn density without mixing in classroom operations.",
       institutionAdmin: (institutionName) => `Games view for ${institutionName}, aligned with the available institutional access.`,
     },
-    searchPlaceholder: "Filter by deck, gameId, institution, device, or player",
+    searchPlaceholder: "Search by deck, institution, box, or player",
     allInstitutions: "All institutions",
     filters: { title: "Filters", institution: "Institution", deck: "Deck", device: "Device", playerName: "Player name", playerCount: "Player count", dateFrom: "From", dateTo: "To", playerMode: "Player type", access: "Access", institutionPlaceholder: "Search institution", deckPlaceholder: "Search deck", devicePlaceholder: "Search device", playerNamePlaceholder: "Search player", playerCountPlaceholder: "E.g. 2", clear: "Clear filters", newestFirst: "Newest first" },
     playerModes: { all: "All modes", registered: "Registered only", manual: "Manual only", mixed: "Mixed" },
@@ -227,7 +227,7 @@ const gamesMessages: Record<AppLanguage, {
       researcher: "Visão de amostra de partidas para ler composição, associações e densidade de turnos sem misturar operação de sala.",
       institutionAdmin: (institutionName) => `Visão de partidas para ${institutionName}, alinhada ao acesso institucional disponível.`,
     },
-    searchPlaceholder: "Filtrar por baralho, gameId, instituição, dispositivo ou jogador",
+    searchPlaceholder: "Buscar por baralho, instituição, caixa ou jogador",
     allInstitutions: "Todas as instituições",
     filters: { title: "Filtros", institution: "Instituição", deck: "Baralho", device: "Dispositivo", playerName: "Nome do jogador", playerCount: "Quantidade de jogadores", dateFrom: "Desde", dateTo: "Até", playerMode: "Tipo de jogadores", access: "Acesso", institutionPlaceholder: "Buscar instituição", deckPlaceholder: "Buscar baralho", devicePlaceholder: "Buscar dispositivo", playerNamePlaceholder: "Buscar jogador", playerCountPlaceholder: "Ex. 2", clear: "Limpar filtros", newestFirst: "Mais novas primeiro" },
     playerModes: { all: "Todos os modos", registered: "Só registrados", manual: "Só manuais", mixed: "Mistos" },
@@ -261,57 +261,41 @@ const gamesMessages: Record<AppLanguage, {
   },
 };
 
-function SummaryCard({
-  label,
-  value,
-  hint,
-  icon: Icon,
-  onSelect,
-  isActive = false,
-  actionLabel,
-  activeLabel,
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-  icon: ComponentType<{ className?: string }>;
-  onSelect?: () => void;
-  isActive?: boolean;
-  actionLabel: string;
-  activeLabel: string;
-}) {
-  return (
-    <Card data-mb-stat={statTone(Icon)} className={cn("border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]", isActive && "ring-2 ring-primary/20")}>
-      <CardContent className="p-5">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-sm text-muted-foreground">{label}</p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight text-foreground">{value}</p>
-            {hint ? <p className="mt-2 text-sm leading-6 text-muted-foreground">{hint}</p> : null}
-          </div>
-          <div data-mb-stat-icon className="rounded-2xl bg-primary/12 p-3 text-primary">
-            <Icon className="size-5" />
-          </div>
-        </div>
-        {onSelect ? (
-          <button
-            type="button"
-            onClick={onSelect}
-            aria-label={`${isActive ? "Foco activo para" : actionLabel} ${label}`}
-            className={cn(
-              "mt-4 inline-flex rounded-full border px-3 py-1.5 text-xs font-medium transition",
-              isActive
-                ? "border-primary/30 bg-primary/10 text-primary"
-                : "border-border/70 bg-white/80 text-foreground hover:border-primary/30 hover:bg-primary/5",
-            )}
-          >
-            {isActive ? activeLabel : actionLabel}
-          </button>
-        ) : null}
-      </CardContent>
-    </Card>
-  );
-}
+const gamesListText: Record<AppLanguage, {
+  answers: string; successHint: (pct: number) => string; unassigned: string; unassignedHint: string;
+  moreFilters: string; lessFilters: string; noun: string; noDeck: string; noInstitution: string;
+  gameNumber: (id: string) => string; mix: (manual: number, registered: number) => string; correct: (n: number) => string;
+  cols: { game: string; where: string; answers: string; date: string };
+  access: { owned: string; institution: string; shared: string; unresolved: string };
+}> = {
+  es: {
+    answers: "Respuestas", successHint: (pct) => `${pct}% correctas`, unassigned: "Sin asignar", unassignedHint: "Partidas sin institución o caja",
+    moreFilters: "Más filtros", lessFilters: "Menos filtros", noun: "partidas", noDeck: "Mazo sin identificar", noInstitution: "Sin institución",
+    gameNumber: (id) => `Partida n.º ${id}`,
+    mix: (m, r) => (m && r ? `${r} registrados · ${m} manuales` : m ? (m === 1 ? "manual" : "manuales") : r ? (r === 1 ? "registrado" : "registrados") : "sin jugadores"),
+    correct: (n) => `${n} correctas`,
+    cols: { game: "Partida", where: "Institución y caja", answers: "Respuestas", date: "Fecha" },
+    access: { owned: "Mis cajas", institution: "Mi institución", shared: "Compartidas", unresolved: "Sin asignar" },
+  },
+  en: {
+    answers: "Answers", successHint: (pct) => `${pct}% correct`, unassigned: "Unassigned", unassignedHint: "Games with no institution or box",
+    moreFilters: "More filters", lessFilters: "Fewer filters", noun: "games", noDeck: "Unknown deck", noInstitution: "No institution",
+    gameNumber: (id) => `Game #${id}`,
+    mix: (m, r) => (m && r ? `${r} registered · ${m} manual` : m ? "manual" : r ? "registered" : "no players"),
+    correct: (n) => `${n} correct`,
+    cols: { game: "Game", where: "Institution and box", answers: "Answers", date: "Date" },
+    access: { owned: "My boxes", institution: "My institution", shared: "Shared", unresolved: "Unassigned" },
+  },
+  pt: {
+    answers: "Respostas", successHint: (pct) => `${pct}% corretas`, unassigned: "Sem atribuição", unassignedHint: "Partidas sem instituição ou caixa",
+    moreFilters: "Mais filtros", lessFilters: "Menos filtros", noun: "partidas", noDeck: "Baralho não identificado", noInstitution: "Sem instituição",
+    gameNumber: (id) => `Partida nº ${id}`,
+    mix: (m, r) => (m && r ? `${r} registrados · ${m} manuais` : m ? "manuais" : r ? "registrados" : "sem jogadores"),
+    correct: (n) => `${n} corretas`,
+    cols: { game: "Partida", where: "Instituição e caixa", answers: "Respostas", date: "Data" },
+    access: { owned: "Minhas caixas", institution: "Minha instituição", shared: "Compartilhadas", unresolved: "Sem atribuição" },
+  },
+};
 
 function getDeckInitials(deckName?: string | null) {
   return (deckName || "Partida")
@@ -357,6 +341,8 @@ export function GamesTable() {
     const value = searchParams.get("access");
     return value === "owned" || value === "institution" || value === "shared" || value === "unresolved" ? value : "all";
   });
+  const [showMoreFilters, setShowMoreFilters] = useState(() => Boolean(searchParams.get("dateFrom") || searchParams.get("dateTo") || searchParams.get("deck") || searchParams.get("device") || searchParams.get("playerName") || searchParams.get("playerCount")));
+  const L = gamesListText[language];
   // Al cambiar un filtro, la pantalla baja a los resultados.
   const resultsRef = useRevealOnChange<HTMLDivElement>([institutionFilter, playerCountFilter, playerModeFilter, accessFilter]);
   const linkedOwnerUserId = searchParams.get("ownerUserId")?.trim() || "";
@@ -564,113 +550,135 @@ export function GamesTable() {
         }
       />
 
-      {(scopedInstitutionName || linkedOwnerUserId || linkedBleDeviceId || linkedDeviceId) ? (
-        <div className="flex flex-wrap gap-2">
-          {scopedInstitutionName ? <Badge variant="outline">{t.activeInstitution(scopedInstitutionName)}</Badge> : null}
-          {linkedOwnerUserId ? <Badge variant="outline">{t.filteredUser(linkedOwnerUserName || linkedOwnerUserId)}</Badge> : null}
-          {linkedBleDeviceId || linkedDeviceId ? <Badge variant="outline">{t.filteredDevice(linkedDeviceName || linkedDeviceId || linkedBleDeviceId)}</Badge> : null}
-        </div>
-      ) : null}
-
       {isResearcherView ? (
-        <Card className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
+        <Card className="border-border/80 bg-card/95">
           <CardContent className="grid gap-3 p-5 md:grid-cols-3">
-            <div className="rounded-2xl bg-background/70 p-4">
-              <p className="text-sm font-medium text-foreground">{t.researcherCards.sample.title}</p>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">{t.researcherCards.sample.description}</p>
-            </div>
-            <div className="rounded-2xl bg-background/70 p-4">
-              <p className="text-sm font-medium text-foreground">{t.researcherCards.associations.title}</p>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">{t.researcherCards.associations.description}</p>
-            </div>
-            <div className="rounded-2xl bg-background/70 p-4">
-              <p className="text-sm font-medium text-foreground">{t.researcherCards.turns.title}</p>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">{t.researcherCards.turns.description}</p>
-            </div>
+            {[t.researcherCards.sample, t.researcherCards.associations, t.researcherCards.turns].map((card) => (
+              <div key={card.title} className="rounded-2xl bg-background/70 p-4">
+                <p className="text-sm font-medium text-foreground">{card.title}</p>
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">{card.description}</p>
+              </div>
+            ))}
           </CardContent>
         </Card>
       ) : null}
 
-      {isFamilyView ? null : (
-        <Card className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
-          <CardContent className="p-5">
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <div>
-                <p className="text-sm font-semibold text-foreground">{t.accessAvailable}</p>
-                <p className="text-sm text-muted-foreground">{t.accessHint}</p>
-              </div>
-              <Badge variant="outline">{filtered.length} resultados</Badge>
-            </div>
-            <div className="flex flex-wrap gap-2">
-            {accessSegments.map((segment) => (
-              <button
-                key={segment.key}
-                type="button"
-                onClick={() => setAccessFilter(segment.key)}
-                className={cn(
-                  "inline-flex w-full items-center justify-between gap-2 rounded-full border px-4 py-2 text-left text-sm font-medium transition sm:w-auto sm:justify-center",
-                  accessFilter === segment.key
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-background text-foreground hover:bg-accent",
-                )}
-              >
-                <span>{segment.label}</span>
-                <Badge variant={accessFilter === segment.key ? "secondary" : "outline"} className={accessFilter === segment.key ? "bg-white/90 text-foreground" : ""}>
-                  {segment.count}
-                </Badge>
-              </button>
-            ))}
-            </div>
-          </CardContent>
-        </Card>
+      {gamesQuery.isLoading ? (
+        <StatGrid>{Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-[74px] rounded-2xl" />)}</StatGrid>
+      ) : (
+        <StatGrid>
+          <StatTile label={isResearcherView ? t.summaryLabels.sample : t.summaryLabels.games} value={metrics.totalGames} icon={Gamepad2} onSelect={resetFilters} isActive={activeFilterChips.length === 0} />
+          <StatTile label={t.summaryLabels.players} value={metrics.totalPlayers} icon={Users} />
+          <StatTile label={L.answers} value={metrics.totalTurns} icon={TimerReset} hint={metrics.totalTurns ? L.successHint(metrics.successRate) : undefined} />
+          {isFamilyView ? (
+            <StatTile label={t.summaryLabels.decks} value={new Set(games.map((game) => game.deckName).filter(Boolean)).size} icon={BookOpen} />
+          ) : (
+            <StatTile label={L.unassigned} value={metrics.unresolvedAssociations} icon={Trophy} hint={L.unassignedHint} onSelect={() => setAccessFilter(accessFilter === "unresolved" ? "all" : "unresolved")} isActive={accessFilter === "unresolved"} />
+          )}
+        </StatGrid>
       )}
 
-      <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(220px,1fr))]">
-        {gamesQuery.isLoading ? (
-          Array.from({ length: 5 }).map((_, index) => <Skeleton key={index} className="h-32 rounded-2xl" />)
-        ) : (
-          <>
-            <SummaryCard label={isResearcherView ? t.summaryLabels.sample : t.summaryLabels.games} value={String(metrics.totalGames)} icon={Gamepad2} onSelect={resetFilters} isActive={!query.trim() && !institutionFilter && playerModeFilter === "all" && accessFilter === "all" && !linkedOwnerUserId && !linkedBleDeviceId && !linkedDeviceId} actionLabel={t.actionLabels.seeAll} activeLabel={t.actionLabels.active} />
-            <SummaryCard label={t.summaryLabels.players} value={String(metrics.totalPlayers)} icon={Users} actionLabel={t.actionLabels.focus} activeLabel={t.actionLabels.active} />
-            <SummaryCard label={t.summaryLabels.turns} value={String(metrics.totalTurns)} icon={TimerReset} actionLabel={t.actionLabels.focus} activeLabel={t.actionLabels.active} />
-            <SummaryCard label={isFamilyView ? t.summaryLabels.decks : isResearcherView ? t.summaryLabels.mixedSample : t.summaryLabels.mixedGames} value={String(isFamilyView ? new Set(games.map((game) => game.deckName).filter(Boolean)).size : metrics.mixedGames)} icon={BookOpen} onSelect={isFamilyView ? undefined : () => setPlayerModeFilter("mixed")} isActive={playerModeFilter === "mixed"} actionLabel={t.actionLabels.focus} activeLabel={t.actionLabels.active} />
-            <SummaryCard label={isFamilyView ? t.summaryLabels.successRate : t.summaryLabels.unresolved} value={isFamilyView ? `${metrics.successRate}%` : String(metrics.unresolvedAssociations)} icon={isFamilyView ? Trophy : Gamepad2} onSelect={isFamilyView ? undefined : () => setAccessFilter("unresolved")} isActive={accessFilter === "unresolved"} actionLabel={t.actionLabels.focus} activeLabel={t.actionLabels.active} />
-          </>
-        )}
-      </div>
-
-      <Card ref={resultsRef} className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
-        <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
-          <div>
-            <p className="text-sm font-medium text-foreground">{t.results}</p>
-            <p className="mt-1 text-sm text-muted-foreground" aria-live="polite">{t.resultsSummary(filtered.length, metrics.totalGames)}</p>
-          </div>
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            {activeFilterChips.length > 0 ? activeFilterChips.map((chip) => <Badge key={chip} variant="outline">{chip}</Badge>) : <Badge variant="outline">{t.allView}</Badge>}
-            {activeFilterChips.length > 0 ? <button type="button" onClick={resetFilters} className="inline-flex h-9 items-center justify-center rounded-md border border-input bg-background px-3 text-sm font-medium text-foreground transition hover:bg-accent">{t.clear}</button> : null}
-          </div>
-        </CardContent>
-      </Card>
-
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="min-w-0">
-      <Card className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
-        <CardHeader>
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-            <div>
-              <CardTitle>{isFamilyView ? t.listTitles.family : isResearcherView ? t.listTitles.researcher : isTeacherView ? t.listTitles.teacher : isDirectorView ? t.listTitles.director : t.listTitles.default}</CardTitle>
-              <CardDescription>
-                {isFamilyView
-                  ? t.listDescriptions.family
-                  : isResearcherView
-                  ? t.listDescriptions.researcher
-                  : isTeacherView
-                  ? t.listDescriptions.teacher
-                  : isDirectorView
-                  ? t.listDescriptions.director
-                  : t.listDescriptions.default}
-              </CardDescription>
+      <ListToolbar
+        query={query}
+        onQuery={setQuery}
+        placeholder={t.searchPlaceholder}
+        activeCount={activeFilterChips.length}
+        onClear={() => {
+          resetFilters();
+          if (linkedOwnerUserId || linkedBleDeviceId || linkedDeviceId) router.push(pathname);
+        }}
+        extra={
+          showMoreFilters || linkedOwnerUserId || linkedBleDeviceId || linkedDeviceId || scopedInstitutionName ? (
+            <div className="space-y-3">
+              {(scopedInstitutionName || linkedOwnerUserId || linkedBleDeviceId || linkedDeviceId) ? (
+                <div className="flex flex-wrap gap-2">
+                  {scopedInstitutionName ? <Badge variant="outline">{t.activeInstitution(scopedInstitutionName)}</Badge> : null}
+                  {linkedOwnerUserId ? <Badge variant="outline">{t.filteredUser(linkedOwnerUserName || linkedOwnerUserId)}</Badge> : null}
+                  {linkedBleDeviceId || linkedDeviceId ? <Badge variant="outline">{t.filteredDevice(linkedDeviceName || linkedDeviceId || linkedBleDeviceId)}</Badge> : null}
+                </div>
+              ) : null}
+              {showMoreFilters ? (
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+                  <label className="space-y-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+                    {t.filters.dateFrom}
+                    <Input type="date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} className="h-10 rounded-xl text-sm normal-case" />
+                  </label>
+                  <label className="space-y-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+                    {t.filters.dateTo}
+                    <Input type="date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} className="h-10 rounded-xl text-sm normal-case" />
+                  </label>
+                  <label className="space-y-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+                    {t.filters.deck}
+                    <Input value={deckQuery} onChange={(event) => setDeckQuery(event.target.value)} placeholder={t.filters.deckPlaceholder} className="h-10 rounded-xl text-sm normal-case tracking-normal" />
+                  </label>
+                  <label className="space-y-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+                    {t.filters.device}
+                    <Input value={deviceQuery} onChange={(event) => setDeviceQuery(event.target.value)} placeholder={t.filters.devicePlaceholder} className="h-10 rounded-xl text-sm normal-case tracking-normal" />
+                  </label>
+                  <label className="space-y-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+                    {t.filters.playerName}
+                    <Input value={playerNameQuery} onChange={(event) => setPlayerNameQuery(event.target.value)} placeholder={t.filters.playerNamePlaceholder} className="h-10 rounded-xl text-sm normal-case tracking-normal" />
+                  </label>
+                  <label className="space-y-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+                    {t.filters.playerCount}
+                    <Input inputMode="numeric" min={0} type="number" value={playerCountFilter} onChange={(event) => setPlayerCountFilter(event.target.value)} placeholder={t.filters.playerCountPlaceholder} className="h-10 rounded-xl text-sm normal-case tracking-normal" />
+                  </label>
+                </div>
+              ) : null}
             </div>
+          ) : null
+        }
+      >
+        {isFamilyView ? null : (
+          <ToolbarSelect
+            label={t.filters.institution}
+            value={institutionFilter || scopedInstitutionId || ""}
+            onChange={setInstitutionFilter}
+            disabled={Boolean(scopedInstitutionId)}
+            options={[{ value: "", label: t.allInstitutions }, ...institutions.map((institution) => ({ value: institution.id, label: institution.name }))]}
+          />
+        )}
+        {isFamilyView ? null : (
+          <ToolbarSelect<GameAccessFilter>
+            label={t.filters.access}
+            value={accessFilter}
+            onChange={setAccessFilter}
+            options={[
+              { value: "all", label: t.accessOptions.all },
+              { value: "owned", label: L.access.owned },
+              { value: "institution", label: L.access.institution },
+              { value: "shared", label: L.access.shared },
+              { value: "unresolved", label: L.access.unresolved },
+            ]}
+          />
+        )}
+        <ToolbarSelect<GamePlayerModeFilter>
+          label={t.filters.playerMode}
+          value={playerModeFilter}
+          onChange={setPlayerModeFilter}
+          options={[
+            { value: "all", label: t.playerModes.all },
+            { value: "registered", label: t.playerModes.registered },
+            { value: "manual", label: t.playerModes.manual },
+            { value: "mixed", label: t.playerModes.mixed },
+          ]}
+        />
+        <button
+          type="button"
+          onClick={() => setShowMoreFilters((value) => !value)}
+          aria-expanded={showMoreFilters}
+          className="inline-flex h-10 items-center justify-center gap-1.5 self-end rounded-xl border border-input bg-white px-3 text-sm font-medium text-foreground transition hover:border-primary/40"
+        >
+          <Filter className="size-4" />
+          {showMoreFilters ? L.lessFilters : L.moreFilters}
+        </button>
+      </ListToolbar>
+
+      <div ref={resultsRef}>
+        <ListCard
+          title={isFamilyView ? t.listTitles.family : isResearcherView ? t.listTitles.researcher : isTeacherView ? t.listTitles.teacher : isDirectorView ? t.listTitles.director : t.listTitles.default}
+          count={resultsText(language, filtered.length, metrics.totalGames, L.noun)}
+          footer={filtered.length > 0 ? (
             <ListPaginationControls
               pageSize={pagination.pageSize}
               setPageSize={pagination.setPageSize}
@@ -682,33 +690,30 @@ export function GamesTable() {
               goToPreviousPage={pagination.goToPreviousPage}
               goToNextPage={pagination.goToNextPage}
             />
-          </div>
-        </CardHeader>
-        <CardContent className="max-h-[720px] overflow-auto p-0">
+          ) : undefined}
+        >
           {gamesQuery.isLoading ? (
             <div className="p-6">
-              <Skeleton className="h-72 w-full rounded-none" />
+              <Skeleton className="h-72 w-full rounded-xl" />
             </div>
           ) : gamesQuery.error ? (
             <div className="p-6 text-sm text-destructive">{getErrorMessage(gamesQuery.error)}</div>
           ) : (
             <Table>
-              <TableHeader className="sticky top-0 z-10 bg-white/95 backdrop-blur-sm">
-                <TableRow>
-                  <TableHead>Game ID</TableHead>
-                  <TableHead>{t.table.deck}</TableHead>
-                  {isFamilyView ? null : <TableHead>{t.table.institution}</TableHead>}
-                  {isFamilyView ? null : <TableHead>{t.table.device}</TableHead>}
-                  {isFamilyView ? null : <TableHead>{t.table.access}</TableHead>}
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead>{L.cols.game}</TableHead>
+                  {isFamilyView ? null : <TableHead>{L.cols.where}</TableHead>}
                   <TableHead>{t.table.players}</TableHead>
-                  <TableHead>{t.table.turns}</TableHead>
-                  <TableHead>{t.table.start}</TableHead>
+                  <TableHead className="text-right">{L.cols.answers}</TableHead>
+                  {isFamilyView ? null : <TableHead>{t.table.access}</TableHead>}
+                  <TableHead>{L.cols.date}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filtered.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={isFamilyView ? 5 : 8} className="p-0">
+                    <TableCell colSpan={isFamilyView ? 4 : 6} className="p-0">
                       <ListEmptyState screen="games" filtered={games.length > 0} onClearFilters={resetFilters} />
                     </TableCell>
                   </TableRow>
@@ -716,6 +721,9 @@ export function GamesTable() {
                   pagination.paginatedItems.map((game) => {
                     const manualCount = game.players.filter((player) => player.playerSource === "manual").length;
                     const registeredCount = game.players.filter((player) => player.playerSource !== "manual").length;
+                    const playerCount = game.players.length || game.totalPlayers || 0;
+                    const access = accessView(game.accessRelation, language);
+                    const correct = game.turns.filter((turn) => turn.success).length;
 
                     return (
                       <TableRow
@@ -741,46 +749,34 @@ export function GamesTable() {
                         }
                       >
                         <TableCell>
-                          <div className="flex items-center gap-3">
-                            <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl border border-border/70 bg-white text-[11px] font-semibold text-primary">
-                              {getDeckInitials(game.deckName)}
-                            </div>
-                            <div>
-                              <p className="font-medium text-foreground">{game.gameId || "-"}</p>
-                              <p className="text-xs text-muted-foreground">{game.playerMixLabel}</p>
-                            </div>
-                          </div>
+                          <NameCell
+                            leading={<Initials text={getDeckInitials(game.deckName)} />}
+                            title={game.deckName || L.noDeck}
+                            subtitle={game.gameId ? L.gameNumber(String(game.gameId)) : undefined}
+                          />
                         </TableCell>
-                        <TableCell>
-                          <div className="space-y-1">
-                            <p className="text-sm text-foreground">{game.deckName || "-"}</p>
-                            <div className="flex flex-wrap gap-2">
-                              <Badge variant={game.hasUnresolvedAssociation ? "warning" : "outline"}>{game.hasUnresolvedAssociation ? "revisar asociación" : "asociación visible"}</Badge>
-                            </div>
-                          </div>
-                        </TableCell>
-                        {isFamilyView ? null : <TableCell>{game.institution?.name || game.educationalCenterId || "-"}</TableCell>}
-                        {isFamilyView ? null : <TableCell>{game.device?.name || game.device?.deviceId || game.bleDeviceId || "-"}</TableCell>}
                         {isFamilyView ? null : (
-                          <TableCell>
-                            <div className="flex flex-col gap-1">
-                              <Badge variant={game.hasUnresolvedAssociation ? "warning" : "outline"}>{game.accessRelation}</Badge>
-                              <span className="text-xs text-muted-foreground">{game.ownerLabel}</span>
-                            </div>
+                          <TableCell className="max-w-[260px]">
+                            <NameCell
+                              title={game.institution?.name || <Muted>{L.noInstitution}</Muted>}
+                              subtitle={game.device?.name || game.device?.deviceId || game.bleDeviceId || undefined}
+                            />
                           </TableCell>
                         )}
                         <TableCell>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Badge variant="secondary">{game.players.length || game.totalPlayers || 0}</Badge>
-                            <Badge variant={game.playerMixLabel === "mixta" ? "secondary" : "outline"}>{game.playerMixLabel}</Badge>
-                            {registeredCount > 0 ? <Badge variant="outline">registrados {registeredCount}</Badge> : null}
-                            {manualCount > 0 ? <Badge variant="success">manuales {manualCount}</Badge> : null}
-                          </div>
+                          <p className="font-medium tabular-nums">{playerCount}</p>
+                          <p className="whitespace-nowrap text-xs text-muted-foreground">{L.mix(manualCount, registeredCount)}</p>
                         </TableCell>
-                        <TableCell>
-                          <Badge variant="outline">{game.turns.length}</Badge>
+                        <TableCell className="text-right">
+                          <p className="font-medium tabular-nums">{game.turns.length}</p>
+                          {game.turns.length ? <p className="whitespace-nowrap text-xs text-muted-foreground">{L.correct(correct)}</p> : null}
                         </TableCell>
-                        <TableCell>{formatDateTime(game.startDate)}</TableCell>
+                        {isFamilyView ? null : (
+                          <TableCell>
+                            <StatusPill tone={access.tone} title={game.ownerLabel}>{access.label}</StatusPill>
+                          </TableCell>
+                        )}
+                        <TableCell><DateCell value={game.startDate} /></TableCell>
                       </TableRow>
                     );
                   })
@@ -788,134 +784,7 @@ export function GamesTable() {
               </TableBody>
             </Table>
           )}
-        </CardContent>
-      </Card>
-        </div>
-
-        <aside className="xl:sticky xl:top-28">
-          <Card className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Filter className="size-4 text-primary" />
-                {t.filters.title}
-              </CardTitle>
-              <CardDescription className="flex items-center gap-2 text-xs">
-                <CalendarDays className="size-3.5" />
-                {t.filters.newestFirst}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="relative">
-                <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.searchPlaceholder} className="pl-9" />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <label className="space-y-1.5 text-xs font-medium text-muted-foreground">
-                  {t.filters.dateFrom}
-                  <Input type="date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} className="text-sm" />
-                </label>
-                <label className="space-y-1.5 text-xs font-medium text-muted-foreground">
-                  {t.filters.dateTo}
-                  <Input type="date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} className="text-sm" />
-                </label>
-              </div>
-
-              {isFamilyView ? null : (
-                <>
-                  <label className="space-y-1.5 text-xs font-medium text-muted-foreground">
-                    {t.filters.institution}
-                    <select
-                      value={institutionFilter || scopedInstitutionId || ""}
-                      onChange={(event) => setInstitutionFilter(event.target.value)}
-                      className="h-10 min-w-0 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
-                      disabled={Boolean(scopedInstitutionId)}
-                    >
-                      <option value="">{t.allInstitutions}</option>
-                      {institutions.map((institution) => (
-                        <option key={institution.id} value={institution.id}>
-                          {institution.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <Input value={institutionQuery} onChange={(event) => setInstitutionQuery(event.target.value)} placeholder={t.filters.institutionPlaceholder} />
-                </>
-              )}
-
-              <label className="space-y-1.5 text-xs font-medium text-muted-foreground">
-                {t.filters.deck}
-                <Input value={deckQuery} onChange={(event) => setDeckQuery(event.target.value)} placeholder={t.filters.deckPlaceholder} />
-              </label>
-
-              <label className="space-y-1.5 text-xs font-medium text-muted-foreground">
-                {t.filters.device}
-                <Input value={deviceQuery} onChange={(event) => setDeviceQuery(event.target.value)} placeholder={t.filters.devicePlaceholder} />
-              </label>
-
-              <div className="grid grid-cols-2 gap-3">
-                <label className="space-y-1.5 text-xs font-medium text-muted-foreground">
-                  {t.filters.playerName}
-                  <Input value={playerNameQuery} onChange={(event) => setPlayerNameQuery(event.target.value)} placeholder={t.filters.playerNamePlaceholder} />
-                </label>
-                <label className="space-y-1.5 text-xs font-medium text-muted-foreground">
-                  {t.filters.playerCount}
-                  <Input inputMode="numeric" min={0} type="number" value={playerCountFilter} onChange={(event) => setPlayerCountFilter(event.target.value)} placeholder={t.filters.playerCountPlaceholder} />
-                </label>
-              </div>
-
-              {isFamilyView ? null : (
-                <>
-                  <label className="space-y-1.5 text-xs font-medium text-muted-foreground">
-                    {t.filters.playerMode}
-                    <select
-                      value={playerModeFilter}
-                      onChange={(event) => setPlayerModeFilter(event.target.value as "all" | "manual" | "mixed" | "registered")}
-                      className="h-10 min-w-0 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
-                    >
-                      <option value="all">{t.playerModes.all}</option>
-                      <option value="registered">{t.playerModes.registered}</option>
-                      <option value="manual">{t.playerModes.manual}</option>
-                      <option value="mixed">{t.playerModes.mixed}</option>
-                    </select>
-                  </label>
-                  <label className="space-y-1.5 text-xs font-medium text-muted-foreground">
-                    {t.filters.access}
-                    <select
-                      value={accessFilter}
-                      onChange={(event) => setAccessFilter(event.target.value as "all" | "owned" | "institution" | "shared" | "unresolved")}
-                      className="h-10 min-w-0 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
-                    >
-                      <option value="all">{t.accessOptions.all}</option>
-                      <option value="owned">{t.accessOptions.owned}</option>
-                      <option value="institution">{t.accessOptions.institution}</option>
-                      <option value="shared">{t.accessOptions.shared}</option>
-                      <option value="unresolved">{t.accessOptions.unresolved}</option>
-                    </select>
-                  </label>
-                </>
-              )}
-
-              {linkedOwnerUserId || linkedBleDeviceId || linkedDeviceId ? (
-                <button
-                  type="button"
-                  onClick={() => router.push(pathname)}
-                  className="inline-flex h-10 w-full items-center justify-center rounded-md border border-primary/20 bg-primary/5 px-3 text-sm font-medium text-primary transition hover:bg-primary/10"
-                >
-                  {t.clearCrossFilter}
-                </button>
-              ) : null}
-
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="inline-flex h-10 w-full items-center justify-center rounded-md border border-input bg-background px-3 text-sm font-medium text-foreground transition hover:bg-accent"
-              >
-                {t.filters.clear}
-              </button>
-            </CardContent>
-          </Card>
-        </aside>
+        </ListCard>
       </div>
     </div>
   );

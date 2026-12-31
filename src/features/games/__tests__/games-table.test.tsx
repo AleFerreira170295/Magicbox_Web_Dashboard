@@ -187,7 +187,7 @@ describe("GamesTable", () => {
   it("opens the dedicated game detail page when a row is clicked", () => {
     renderGamesTable();
 
-    fireEvent.click(screen.getAllByText("101")[0]!);
+    fireEvent.click(screen.getAllByText(/Partida n\.º 101/)[0]!);
 
     expect(routerPushMock).toHaveBeenCalledWith("/games/detail?gameRecordId=game-1");
   });
@@ -284,8 +284,8 @@ describe("GamesTable", () => {
     renderGamesTable();
 
     expect(screen.getByText(/Usuario filtrado: Ines Admin/i)).toBeInTheDocument();
-    expect(screen.queryAllByText("101").length).toBeGreaterThan(0);
-    expect(screen.queryAllByText("202")).toHaveLength(0);
+    expect(screen.queryAllByText(/Partida n\.º 101$/).length).toBeGreaterThan(0);
+    expect(screen.queryAllByText(/Partida n\.º 202$/)).toHaveLength(0);
   });
 
   it("can open the games view already filtered by device from devices", () => {
@@ -380,17 +380,18 @@ describe("GamesTable", () => {
     renderGamesTable();
 
     expect(screen.getByText(/Dispositivo filtrado: MagicBox Aula 1/i)).toBeInTheDocument();
-    expect(screen.queryAllByText("101").length).toBeGreaterThan(0);
-    expect(screen.queryAllByText("202")).toHaveLength(0);
+    expect(screen.queryAllByText(/Partida n\.º 101$/).length).toBeGreaterThan(0);
+    expect(screen.queryAllByText(/Partida n\.º 202$/)).toHaveLength(0);
   });
 
   it("activates focus from summary cards and shows the active result chip", () => {
     renderGamesTable();
 
-    fireEvent.click(screen.getByRole("button", { name: /Ver foco Sin asociación/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Sin asignar/i }));
 
-    expect(screen.getByText(/Acceso · Sin asociación resuelta/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Foco activo para Sin asociación/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Sin asignar/i })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByLabelText("Acceso")).toHaveValue("unresolved");
+    expect(screen.getAllByRole("button", { name: /Limpiar filtros/i }).length).toBeGreaterThan(0);
   });
 
   it("preserves the current overview context when opening the detail page", () => {
@@ -398,7 +399,7 @@ describe("GamesTable", () => {
 
     renderGamesTable();
 
-    fireEvent.click(screen.getAllByText("101")[0]!);
+    fireEvent.click(screen.getAllByText(/Partida n\.º 101/)[0]!);
 
     expect(routerPushMock).toHaveBeenCalledWith(
       "/games/detail?gameRecordId=game-1&q=animal&ownerUserId=user-1&ownerUserName=Ines+Admin&pageSize=20",

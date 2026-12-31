@@ -213,15 +213,14 @@ describe("RelevantProfiles", () => {
     renderProfiles();
 
     expect(screen.getAllByText("Admin. institucional")[0]).toBeInTheDocument();
-    expect(screen.getByText(/Vista institucional para Colegio Norte/i)).toBeInTheDocument();
+    expect(screen.getByText(/Los jugadores de Colegio Norte/i)).toBeInTheDocument();
     expect(screen.queryByText(/Contexto de vista/i)).not.toBeInTheDocument();
     expect(screen.getAllByRole("combobox")[0]).toBeDisabled();
     expect(screen.getByRole("link", { name: "Luna Pérez" })).toHaveAttribute(
       "href",
       "/profiles/detail?kind=student&entityId=student-1&institutionId=ec-1&classGroupId=group-1",
     );
-    expect(screen.getByText("Estudiantes")).toBeInTheDocument();
-    expect(screen.getAllByText(/Click en la fila o en el nombre para abrir el detalle/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Estudiantes").length).toBeGreaterThan(0);
     expect(screen.getByTestId("profiles-pagination-controls")).toBeInTheDocument();
   });
 
@@ -244,13 +243,13 @@ describe("RelevantProfiles", () => {
     renderProfiles();
 
     expect(screen.getByText("Dirección")).toBeInTheDocument();
-    expect(screen.getByText(/integrando perfiles Home y estudiantes/i)).toBeInTheDocument();
+    expect(screen.getByText(/Los jugadores de Colegio Norte/i)).toBeInTheDocument();
 
     expect(screen.getByRole("link", { name: "Luna Pérez" })).toHaveAttribute(
       "href",
       "/profiles/detail?kind=student&entityId=student-1&institutionId=ec-1&classGroupId=group-1",
     );
-    expect(screen.getByText(/Detalle en página dedicada/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Perfiles para seguimiento" })).toBeInTheDocument();
   });
 
   it("keeps the institution-scoped explanation even when no profiles or students are returned", () => {
@@ -268,7 +267,7 @@ describe("RelevantProfiles", () => {
     renderProfiles();
 
     expect(screen.getAllByText("Admin. institucional")[0]).toBeInTheDocument();
-    expect(screen.getByText(/Vista institucional para Colegio Norte/i)).toBeInTheDocument();
+    expect(screen.getByText(/Los jugadores de Colegio Norte/i)).toBeInTheDocument();
     expect(screen.queryByText(/Contexto de vista/i)).not.toBeInTheDocument();
     expect(screen.getByText(/Todavía no hay perfiles de jugadores/i)).toBeInTheDocument();
     expect(screen.getAllByRole("combobox")[0]).toBeDisabled();
@@ -420,7 +419,7 @@ describe("RelevantProfiles", () => {
 
     renderProfiles();
 
-    fireEvent.click(screen.getByRole("button", { name: /Sin sesiones/i }));
+    fireEvent.change(screen.getByLabelText("Ver"), { target: { value: "no_sessions" } });
 
     expect(screen.queryAllByText("Luna Pérez").length).toBeGreaterThan(0);
     expect(screen.queryByRole("link", { name: "Tomi" })).not.toBeInTheDocument();
