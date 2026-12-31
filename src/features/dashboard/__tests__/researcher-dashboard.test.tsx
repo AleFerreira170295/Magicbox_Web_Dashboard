@@ -10,6 +10,12 @@ const useSyncSessionsMock = vi.fn();
 const useUsersMock = vi.fn();
 const useProfilesOverviewMock = vi.fn();
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
+  usePathname: () => "/dashboard",
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 vi.mock("@/features/auth/auth-context", () => ({
   useAuth: () => useAuthMock(),
 }));
@@ -39,6 +45,8 @@ vi.mock("recharts", () => ({
   XAxis: () => null,
   YAxis: () => null,
   Bar: () => null,
+  Cell: () => null,
+  LabelList: () => null,
   Line: () => null,
 }));
 
@@ -104,13 +112,12 @@ describe("ResearcherDashboard", () => {
     renderDashboard();
 
     expect(screen.getByText("Dashboard de evidencia y trazabilidad")).toBeInTheDocument();
-    expect(screen.getByText(/Alertas de calidad de evidencia/i)).toBeInTheDocument();
-    expect(screen.getByText(/Tipos de usuario en la muestra/i)).toBeInTheDocument();
-    expect(screen.getByText(/Cobertura de perfiles/i)).toBeInTheDocument();
-    expect(screen.getByText(/Altas y logins/i)).toBeInTheDocument();
-    expect(screen.getByText(/Cohortes de profundidad/i)).toBeInTheDocument();
-    expect(screen.getByText(/Syncs sin raw/i)).toBeInTheDocument();
-    expect(screen.getByText(/Mazos en la muestra/i)).toBeInTheDocument();
+    expect(screen.getByText("Lo que muestra la muestra")).toBeInTheDocument();
+    expect(screen.getByText("¿En qué mazos dudan más?")).toBeInTheDocument();
+    expect(screen.getByText("¿Cuántas partidas jugó cada chico?")).toBeInTheDocument();
+    expect(screen.getByText("¿Cómo llegan las partidas?")).toBeInTheDocument();
+    expect(screen.getByText("¿Entra gente nueva?")).toBeInTheDocument();
+    expect(screen.queryByText(/Cohortes de profundidad/i)).not.toBeInTheDocument();
   });
 
   it("opens researcher detail filters from metrics, charts and evidence alerts", () => {
@@ -119,10 +126,7 @@ describe("ResearcherDashboard", () => {
     fireEvent.click(screen.getByRole("button", { name: /Ver detalle Mazos activos/i }));
     expect(screen.getByRole("heading", { name: /Mazos activos/i })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Filtrar Fuentes de sync por tablet/i }));
-    expect(screen.getByText(/Fuentes de sync · tablet/i)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /Ver detalle de Syncs sin raw/i }));
-    expect(screen.getByText(/Focos de trazabilidad incompleta dentro de la muestra/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: "90 días" }));
+    expect(screen.getByRole("radio", { name: "90 días" })).toHaveAttribute("aria-checked", "true");
   });
 });

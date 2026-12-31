@@ -11,6 +11,12 @@ const useSyncSessionsMock = vi.fn();
 const useUsersMock = vi.fn();
 const useProfilesOverviewMock = vi.fn();
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
+  usePathname: () => "/dashboard",
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 vi.mock("@/features/auth/auth-context", () => ({
   useAuth: () => useAuthMock(),
 }));
@@ -44,6 +50,8 @@ vi.mock("recharts", () => ({
   XAxis: () => null,
   YAxis: () => null,
   Bar: () => null,
+  Cell: () => null,
+  LabelList: () => null,
   Line: () => null,
 }));
 
@@ -113,15 +121,14 @@ describe("FamilyDashboard", () => {
     renderDashboard();
 
     expect(screen.getByText(/Hola, Familia/i)).toBeInTheDocument();
-    expect(screen.getAllByText(/Recursos principales/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Dispositivos/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Usuarios/i).length).toBeGreaterThan(0);
-    expect(screen.getByText(/Usuarios por rol/i)).toBeInTheDocument();
-    expect(screen.getByText(/Estado de perfiles/i)).toBeInTheDocument();
-    expect(screen.getByText(/Perfiles por categoría/i)).toBeInTheDocument();
-    expect(screen.getByText(/Recencia de usuarios/i)).toBeInTheDocument();
-    expect(screen.getAllByText(/Partidas/i).length).toBeGreaterThan(0);
-    expect(screen.getByText(/Syncs con evidencia/i)).toBeInTheDocument();
+    expect(screen.getByText("Cómo vienen jugando")).toBeInTheDocument();
+    expect(screen.getByText("¿Cuánto vienen jugando?")).toBeInTheDocument();
+    expect(screen.getByText("¿En qué mazos les va mejor y peor?")).toBeInTheDocument();
+    expect(screen.getByText("¿Está mejorando?")).toBeInTheDocument();
+    expect(screen.getByText("¿Juegan seguido?")).toBeInTheDocument();
+    expect(screen.getByText("¿Qué cartas conviene reforzar?")).toBeInTheDocument();
+    expect(screen.queryByText(/Usuarios por rol/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Recursos principales/i)).not.toBeInTheDocument();
   });
 
   it("opens family detail filters from cards and summary blocks", () => {
@@ -130,10 +137,7 @@ describe("FamilyDashboard", () => {
     fireEvent.click(screen.getByRole("button", { name: /Ver detalle Usuarios/i }));
     expect(screen.getByText(/Detalle de usuarios/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Filtrar Recursos principales por Dispositivos/i }));
-    expect(screen.getByText(/Recursos · dispositivos/i)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /Ver detalle de Syncs con evidencia/i }));
-    expect(screen.getByText(/Sincronizaciones que sí traen captura utilizable/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: "7 días" }));
+    expect(screen.getByRole("radio", { name: "7 días" })).toHaveAttribute("aria-checked", "true");
   });
 });

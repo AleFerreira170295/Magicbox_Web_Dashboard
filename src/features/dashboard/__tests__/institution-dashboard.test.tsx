@@ -12,6 +12,20 @@ const useGamesMock = vi.fn();
 const useProfilesOverviewMock = vi.fn();
 const useSyncSessionsMock = vi.fn();
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
+  usePathname: () => "/dashboard",
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+vi.mock("@/features/students/api", () => ({
+  useAllStudents: () => ({ data: { data: [] }, isLoading: false, error: null }),
+}));
+
+vi.mock("@/features/class-groups/api", () => ({
+  useClassGroups: () => ({ data: { data: [] }, isLoading: false, error: null }),
+}));
+
 vi.mock("@/features/auth/auth-context", () => ({
   useAuth: () => useAuthMock(),
 }));
@@ -49,6 +63,8 @@ vi.mock("recharts", () => ({
   XAxis: () => null,
   YAxis: () => null,
   Bar: () => null,
+  Cell: () => null,
+  LabelList: () => null,
   Line: () => null,
 }));
 
@@ -108,13 +124,11 @@ describe("InstitutionDashboard", () => {
 
     expect(screen.getAllByText("Colegio Norte").length).toBeGreaterThan(0);
     expect(screen.getByText(/Cómo se usa MagicBox en Colegio Norte/i)).toBeInTheDocument();
-    expect(screen.getByText(/Usuarios y permisos/i)).toBeInTheDocument();
-    expect(screen.getByText(/Balance de recursos/i)).toBeInTheDocument();
-    expect(screen.getByText(/Usuarios por rol/i)).toBeInTheDocument();
-    expect(screen.getByText(/Actividad reciente de perfiles/i)).toBeInTheDocument();
-    expect(screen.getByText(/Altas y reingresos/i)).toBeInTheDocument();
-    expect(screen.getByText(/Cohortes por sesiones/i)).toBeInTheDocument();
-    expect(screen.getByText(/Dispositivos sin status/i)).toBeInTheDocument();
+    expect(screen.getByText("Cómo viene la institución")).toBeInTheDocument();
+    expect(screen.getByText("¿Cómo va cada grupo?")).toBeInTheDocument();
+    expect(screen.getByText("¿Cuántas partidas jugó cada chico?")).toBeInTheDocument();
+    expect(screen.getByText("¿Cuántos perfiles ya juegan?")).toBeInTheDocument();
+    expect(screen.queryByText(/Usuarios por rol/i)).not.toBeInTheDocument();
   });
 
   it("keeps permissions visible for institution-admin even when the session arrives without ACL read", () => {
@@ -129,8 +143,7 @@ describe("InstitutionDashboard", () => {
 
     renderDashboard();
 
-    expect(screen.getByText(/Usuarios y permisos/i)).toBeInTheDocument();
-    expect(screen.getByText(/Prioridades operativas/i)).toBeInTheDocument();
+    expect(screen.getByText("Cómo viene la institución")).toBeInTheDocument();
   });
 
   it("keeps director on the institutional modules without admin-only actions", () => {
@@ -148,7 +161,7 @@ describe("InstitutionDashboard", () => {
     expect(screen.getByText("Dirección")).toBeInTheDocument();
     expect(screen.queryByText(/Usuarios y permisos/i)).not.toBeInTheDocument();
     expect(screen.getAllByText(/Usuarios/i).length).toBeGreaterThan(0);
-    expect(screen.getByText(/Vínculos de perfiles/i)).toBeInTheDocument();
+    expect(screen.getByText("¿Cómo va cada grupo?")).toBeInTheDocument();
     expect(screen.getAllByText(/Partidas/i).length).toBeGreaterThan(0);
   });
 
@@ -167,10 +180,7 @@ describe("InstitutionDashboard", () => {
     fireEvent.click(screen.getByRole("button", { name: /Ver detalle Usuarios/i }));
     expect(screen.getByText(/Detalle de usuarios/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Filtrar Estado de hardware por Sin status/i }));
-    expect(screen.getByText(/Hardware · Sin status/i)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /Ver detalle de Dispositivos sin status/i }));
-    expect(screen.getByText(/Equipos que necesitan chequeo técnico o actualización de estado/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Limpiar filtro/i }));
+    expect(screen.queryByText(/Detalle de usuarios/i)).not.toBeInTheDocument();
   });
 });

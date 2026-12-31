@@ -10,6 +10,12 @@ const useSyncSessionsMock = vi.fn();
 const useUsersMock = vi.fn();
 const useProfilesOverviewMock = vi.fn();
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
+  usePathname: () => "/dashboard",
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 vi.mock("@/features/auth/auth-context", () => ({
   useAuth: () => useAuthMock(),
 }));
@@ -43,6 +49,8 @@ vi.mock("recharts", () => ({
   XAxis: () => null,
   YAxis: () => null,
   Bar: () => null,
+  Cell: () => null,
+  LabelList: () => null,
   Line: () => null,
 }));
 
@@ -113,13 +121,12 @@ describe("TeacherDashboard", () => {
 
     expect(screen.getByText("Tu aula")).toBeInTheDocument();
     expect(screen.getByText(/Turnos jugados/i)).toBeInTheDocument();
-    expect(screen.getByText(/Mazos más usados/i)).toBeInTheDocument();
-    expect(screen.getByText(/Usuarios por rol/i)).toBeInTheDocument();
-    expect(screen.getByText(/Cobertura de perfiles/i)).toBeInTheDocument();
-    expect(screen.getByText(/Recencia del padrón/i)).toBeInTheDocument();
-    expect(screen.getByText(/Perfiles por categoría/i)).toBeInTheDocument();
-    expect(screen.getByText(/Partidas sin turnos/i)).toBeInTheDocument();
-    expect(screen.getByText(/Dispositivos sin status/i)).toBeInTheDocument();
+    expect(screen.getByText("Cómo viene tu grupo")).toBeInTheDocument();
+    expect(screen.getByText("¿En qué mazos les va mejor y peor?")).toBeInTheDocument();
+    expect(screen.getByText("¿Quién necesita ayuda?")).toBeInTheDocument();
+    expect(screen.getByText("¿Qué cartas conviene reforzar?")).toBeInTheDocument();
+    expect(screen.queryByText(/Usuarios por rol/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Dispositivos sin status/i)).not.toBeInTheDocument();
   });
 
   it("opens detail filters from summary cards and alert blocks", () => {
@@ -130,12 +137,7 @@ describe("TeacherDashboard", () => {
     expect(screen.getByText(/Detalle de turnos jugados/i)).toBeInTheDocument();
     expect(screen.getByText(/1 turnos/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Ver detalle de Dispositivos sin status/i }));
-
-    expect(screen.getByText(/Equipos que necesitan chequeo técnico o actualización de estado/i)).toBeInTheDocument();
-    expect(screen.getAllByText(/Sin status/i).length).toBeGreaterThan(0);
-
-    fireEvent.click(screen.getByRole("button", { name: /Limpiar filtro Dispositivos sin status/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Limpiar filtro/i }));
     expect(screen.queryByText(/Detalle de turnos jugados/i)).not.toBeInTheDocument();
   });
 });
