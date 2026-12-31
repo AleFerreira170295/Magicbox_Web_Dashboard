@@ -1,7 +1,7 @@
 "use client";
 
-import { type ComponentType, type ReactNode, useMemo } from "react";
-import { Activity, AlertTriangle, HeartPulse, Layers3, ShieldCheck, Smartphone } from "lucide-react";
+import { type ReactNode, useMemo } from "react";
+import { AlertTriangle, HeartPulse, Layers3, ShieldCheck, Smartphone } from "lucide-react";
 import { SectionHeader } from "@/components/section-header";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,7 +16,7 @@ import { useLanguage, type AppLanguage } from "@/features/i18n/i18n-context";
 import { useProfilesOverview } from "@/features/profiles/api";
 import { useSyncSessions } from "@/features/syncs/api";
 import { formatDateTime, getErrorMessage } from "@/lib/utils";
-import { statTone } from "@/lib/stat-tone";
+import { DateCell, StatGrid, StatTile, StatusPill, deviceStatusView } from "@/components/list-kit";
 
 const healthMessages: Record<AppLanguage, {
   header: { eyebrow: string; title: string; description: string };
@@ -35,18 +35,18 @@ const healthMessages: Record<AppLanguage, {
 }> = {
   es: {
     header: { eyebrow: "Salud global", title: "Salud del sistema", description: "Si el servidor está funcionando y qué conviene revisar primero en cajas, envíos e instituciones." },
-    cards: { devicesWithoutStatus: "Dispositivos sin estado", syncsWithRaw: "Syncs con raw" },
+    cards: { devicesWithoutStatus: "Cajas sin estado", syncsWithRaw: "Envíos con datos" },
     error: (message) => `No pude cargar una parte de la salud operativa: ${message}`,
-    checks: { title: "Checks técnicos", description: "Estado real de readiness para base de datos, configuración y dependencias externas.", empty: "No hay checks técnicos para mostrar.", noMessage: "Sin mensaje", unknown: "unknown" },
+    checks: { title: "Servicios del servidor", description: "Base de datos, configuración y servicios externos de los que depende la plataforma.", empty: "El servidor no informó el estado de sus servicios.", noMessage: "Sin mensaje", unknown: "sin datos" },
     priorities: {
       title: "Qué mirar primero",
-      description: "Resumen corto para arrancar por riesgo y no por intuición.",
-      dataQuality: (devicesWithoutStatus, unknownSourceSyncs, profilesWithoutBindings) => <>Hay <strong>{devicesWithoutStatus}</strong> dispositivos sin estado, <strong>{unknownSourceSyncs}</strong> syncs sin origen claro y <strong>{profilesWithoutBindings}</strong> profiles sin bindings activos.</>,
-      successRate: (successRate, totalTurns) => <>La tasa agregada de éxito en turnos visibles es <strong>{successRate}%</strong> sobre <strong>{totalTurns}</strong> turnos persistidos.</>,
-      backendResponse: (timestamp) => <>Última respuesta básica del backend: <strong>{timestamp}</strong>.</>,
+      description: "Lo que conviene revisar antes que nada.",
+      dataQuality: (devicesWithoutStatus, unknownSourceSyncs, profilesWithoutBindings) => <>Hay <strong>{devicesWithoutStatus}</strong> cajas sin estado, <strong>{unknownSourceSyncs}</strong> envíos sin origen identificado y <strong>{profilesWithoutBindings}</strong> perfiles sin tarjeta.</>,
+      successRate: (successRate, totalTurns) => <>El <strong>{successRate}%</strong> de las <strong>{totalTurns}</strong> respuestas registradas fueron correctas.</>,
+      backendResponse: (timestamp) => <>Última respuesta del servidor: <strong>{timestamp}</strong>.</>,
     },
-    devices: { title: "Dispositivos recientes", description: "Últimos dispositivos visibles para una revisión rápida de metadata y estado.", name: "Nombre", scope: "Scope", status: "Estado", firmware: "Firmware", updated: "Actualizado", empty: "No hay dispositivos para mostrar.", noStatus: "sin estado" },
-    syncs: { title: "Syncs recientes", description: "Trazabilidad rápida sobre sesiones sincronizadas visibles en el dashboard.", origin: "Origen", device: "Dispositivo", synced: "Sincronizado", empty: "No hay sincronizaciones para mostrar.", unknown: "desconocido", available: "disponible", pending: "pendiente" },
+    devices: { title: "Cajas recientes", description: "Las últimas cajas con actividad, su estado y su versión de firmware.", name: "Caja", scope: "Tipo", status: "Estado", firmware: "Firmware", updated: "Actualizado", empty: "No hay cajas para mostrar.", noStatus: "sin estado" },
+    syncs: { title: "Envíos recientes", description: "Los últimos envíos de partidas que llegaron al servidor.", origin: "Origen", device: "Caja", synced: "Recibido", empty: "No hay envíos para mostrar.", unknown: "sin identificar", available: "disponible", pending: "pendiente" },
   },
   en: {
     header: { eyebrow: "Global health", title: "System health", description: "Whether the server is working and what to review first across boxes, uploads, and institutions." },
@@ -80,47 +80,43 @@ const healthMessages: Record<AppLanguage, {
   },
 };
 
-function SummaryCard({
-  label,
-  value,
-  hint,
-  icon: Icon,
-  tone = "primary",
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-  icon: ComponentType<{ className?: string }>;
-  tone?: "primary" | "warning" | "accent";
-}) {
-  const toneClass = {
-    primary: "bg-primary/12 text-primary",
-    warning: "bg-amber-100 text-amber-700",
-    accent: "bg-accent text-accent-foreground",
-  }[tone];
-
-  return (
-    <Card data-mb-stat={statTone(Icon)} className="border-border/80 bg-card/95 shadow-[0_16px_40px_rgba(31,42,55,0.06)]">
-      <CardContent className="p-5">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-sm text-muted-foreground">{label}</p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight text-foreground">{value}</p>
-            {hint ? <p className="mt-2 text-sm leading-6 text-muted-foreground">{hint}</p> : null}
-          </div>
-          <div data-mb-stat-icon className={`rounded-2xl p-3 ${toneClass}`}>
-            <Icon className="size-5" />
-          </div>
-        </div>
-      </CardContent>
-    </Card>
-  );
+function sourceText(s: string | null | undefined, labels: { cable: string; ble: string; app: string; unknown: string }) {
+  const v = (s || "").toLowerCase();
+  if (v.includes("cable") || v.includes("usb") || v.includes("serial")) return labels.cable;
+  if (v.includes("ble") || v.includes("bluetooth")) return labels.ble;
+  if (v.includes("app") || v.includes("mobile")) return labels.app;
+  return labels.unknown;
 }
+
+const healthListText: Record<AppLanguage, {
+  server: string; services: string; withData: string; withDataHint: string; home: string; institution: string; syncId: string; data: string;
+  state: (s: string) => string; uptime: (u: string) => string; failures: (n: number) => string; source: (s?: string | null) => string;
+}> = {
+  es: {
+    server: "Servidor", services: "Servicios", withData: "Envíos con datos", withDataHint: "Traen el detalle de las jugadas", home: "Hogar", institution: "Institución", syncId: "Código del envío", data: "Datos",
+    state: (s) => ({ healthy: "Funcionando", ok: "Funcionando", ready: "Listo", degraded: "Con fallas", unhealthy: "Caído", error: "Con error" } as Record<string, string>)[s.toLowerCase()] || "Sin datos",
+    uptime: (u) => `Encendido hace ${u}`, failures: (n) => `${n} con problemas`,
+    source: (s) => sourceText(s, { cable: "Por cable", ble: "Por Bluetooth", app: "Desde la app", unknown: "Sin identificar" }),
+  },
+  en: {
+    server: "Server", services: "Services", withData: "Syncs with data", withDataHint: "Include the play-by-play detail", home: "Home", institution: "Institution", syncId: "Sync code", data: "Data",
+    state: (s) => ({ healthy: "Running", ok: "Running", ready: "Ready", degraded: "Degraded", unhealthy: "Down", error: "Error" } as Record<string, string>)[s.toLowerCase()] || "No data",
+    uptime: (u) => `Up for ${u}`, failures: (n) => `${n} with problems`,
+    source: (s) => sourceText(s, { cable: "By cable", ble: "By Bluetooth", app: "From the app", unknown: "Unknown" }),
+  },
+  pt: {
+    server: "Servidor", services: "Serviços", withData: "Envios com dados", withDataHint: "Trazem o detalhe das jogadas", home: "Casa", institution: "Instituição", syncId: "Código do envio", data: "Dados",
+    state: (s) => ({ healthy: "Funcionando", ok: "Funcionando", ready: "Pronto", degraded: "Com falhas", unhealthy: "Fora do ar", error: "Com erro" } as Record<string, string>)[s.toLowerCase()] || "Sem dados",
+    uptime: (u) => `Ligado há ${u}`, failures: (n) => `${n} com problemas`,
+    source: (s) => sourceText(s, { cable: "Por cabo", ble: "Por Bluetooth", app: "Pelo app", unknown: "Não identificado" }),
+  },
+};
 
 export function SystemHealthDashboard() {
   const { tokens } = useAuth();
   const { language } = useLanguage();
   const t = healthMessages[language];
+  const HL = healthListText[language];
   const basicHealthQuery = useBasicHealth();
   const readinessQuery = useReadinessHealth();
   const livenessQuery = useLivenessHealth();
@@ -196,19 +192,16 @@ export function SystemHealthDashboard() {
         description={t.header.description}
       />
 
-      <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(220px,1fr))]">
-        {isLoading ? (
-          Array.from({ length: 5 }).map((_, index) => <Skeleton key={index} className="h-32 rounded-2xl" />)
-        ) : (
-          <>
-            <SummaryCard label="App" value={metrics.appStatus} icon={HeartPulse} tone={metrics.appStatus === "healthy" ? "primary" : "warning"} />
-            <SummaryCard label="Readiness" value={metrics.readinessStatus} icon={ShieldCheck} tone={metrics.readinessFailures === 0 ? "accent" : "warning"} />
-            <SummaryCard label="Uptime" value={metrics.uptime} icon={Activity} />
-            <SummaryCard label={t.cards.devicesWithoutStatus} value={String(metrics.devicesWithoutStatus)} icon={Smartphone} tone={metrics.devicesWithoutStatus === 0 ? "accent" : "warning"} />
-            <SummaryCard label={t.cards.syncsWithRaw} value={`${metrics.rawAvailableSyncs}/${metrics.totalSyncs}`} icon={Layers3} tone="accent" />
-          </>
-        )}
-      </div>
+      {isLoading ? (
+        <StatGrid>{Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-[74px] rounded-2xl" />)}</StatGrid>
+      ) : (
+        <StatGrid>
+          <StatTile label={HL.server} value={HL.state(metrics.appStatus)} icon={HeartPulse} hint={metrics.uptime && metrics.uptime !== "-" ? HL.uptime(metrics.uptime) : undefined} />
+          <StatTile label={HL.services} value={HL.state(metrics.readinessStatus)} icon={ShieldCheck} hint={metrics.readinessFailures ? HL.failures(metrics.readinessFailures) : undefined} />
+          <StatTile label={t.cards.devicesWithoutStatus} value={metrics.devicesWithoutStatus} icon={Smartphone} />
+          <StatTile label={HL.withData} value={`${metrics.rawAvailableSyncs}/${metrics.totalSyncs}`} icon={Layers3} hint={HL.withDataHint} />
+        </StatGrid>
+      )}
 
       {error ? (
         <Card className="border-destructive/20 bg-white/85">
@@ -232,7 +225,7 @@ export function SystemHealthDashboard() {
                 <div key={key} className="rounded-2xl bg-white/80 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <p className="text-sm font-medium text-foreground capitalize">{key.replace(/_/g, " ")}</p>
-                    <Badge variant={check?.status === "healthy" ? "success" : "outline"}>{check?.status || t.checks.unknown}</Badge>
+                    <StatusPill tone={check?.status === "healthy" ? "success" : check?.status ? "danger" : "neutral"}>{HL.state(check?.status || "unknown")}</StatusPill>
                   </div>
                   <p className="mt-1 text-sm leading-6 text-muted-foreground">{check?.message || t.checks.noMessage}</p>
                 </div>
@@ -312,13 +305,13 @@ export function SystemHealthDashboard() {
                       <TableRow key={device.id}>
                         <TableCell className="font-medium">{device.name}</TableCell>
                         <TableCell>
-                          <Badge variant={device.assignmentScope === "home" ? "secondary" : "outline"}>{device.assignmentScope || "institution"}</Badge>
+                          {device.assignmentScope === "home" ? HL.home : HL.institution}
                         </TableCell>
                         <TableCell>
-                          <Badge variant={device.status ? "success" : "outline"}>{device.status || t.devices.noStatus}</Badge>
+                          <StatusPill tone={deviceStatusView(device.status, language).tone}>{deviceStatusView(device.status, language).label}</StatusPill>
                         </TableCell>
                         <TableCell>{device.firmwareVersion || "-"}</TableCell>
-                        <TableCell>{formatDateTime(device.updatedAt)}</TableCell>
+                        <TableCell><DateCell value={device.updatedAt} /></TableCell>
                       </TableRow>
                     ))
                   )}
@@ -357,10 +350,10 @@ export function SystemHealthDashboard() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Sync ID</TableHead>
+                    <TableHead>{HL.syncId}</TableHead>
                     <TableHead>{t.syncs.origin}</TableHead>
                     <TableHead>{t.syncs.device}</TableHead>
-                    <TableHead>Raw</TableHead>
+                    <TableHead>{HL.data}</TableHead>
                     <TableHead>{t.syncs.synced}</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -376,7 +369,7 @@ export function SystemHealthDashboard() {
                       <TableRow key={sync.id}>
                         <TableCell className="max-w-52 truncate font-mono text-xs">{sync.syncId || sync.id}</TableCell>
                         <TableCell>
-                          <Badge variant="secondary">{sync.source || sync.sourceType || t.syncs.unknown}</Badge>
+                          {HL.source(sync.source || sync.sourceType)}
                         </TableCell>
                         <TableCell className="font-mono text-xs">{sync.deviceId || sync.bleDeviceId || "-"}</TableCell>
                         <TableCell>
@@ -384,7 +377,7 @@ export function SystemHealthDashboard() {
                             {(sync.rawRecordCount || sync.rawRecordIds.length || 0) > 0 ? t.syncs.available : t.syncs.pending}
                           </Badge>
                         </TableCell>
-                        <TableCell>{formatDateTime(sync.syncedAt || sync.receivedAt || sync.startedAt)}</TableCell>
+                        <TableCell><DateCell value={sync.syncedAt || sync.receivedAt || sync.startedAt} /></TableCell>
                       </TableRow>
                     ))
                   )}
